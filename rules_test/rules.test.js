@@ -74,6 +74,15 @@ test('user cannot change own role or verify self', async () => {
   await assertSucceeds(updateDoc(doc(db, 'users/tenant1'), { displayName: 'New Name', updatedAt: serverTimestamp() }));
 });
 
+test('tenant can save matching preferences but not forge trustScore', async () => {
+  const db = as('tenant1').firestore();
+  await assertSucceeds(updateDoc(doc(db, 'users/tenant1'), {
+    tenantProfile: { budgetMaxCentavos: 1500000, occupants: 2 },
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(doc(db, 'users/tenant1'), { trustScore: 100, updatedAt: serverTimestamp() }));
+});
+
 // ---------------- properties ----------------
 test('only verified landlords can create draft listings', async () => {
   await assertSucceeds(setDoc(doc(as('land1').firestore(), 'properties/p1'), draftProperty('land1')));

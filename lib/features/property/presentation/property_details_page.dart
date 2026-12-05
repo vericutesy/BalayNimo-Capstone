@@ -8,6 +8,7 @@ import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/features/map/presentation/map_widgets.dart';
+import 'package:balaynimo/features/matching/presentation/match_card.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_manager_page.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_viewer_page.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
@@ -140,6 +141,12 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         icon: const Icon(Icons.add_a_photo_outlined),
                         label: Text(p.hasPanorama ? 'Manage 360° tour' : 'Add 360° tour'),
                       ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (me != null &&
+                        me.role == UserRole.tenant &&
+                        p.status == PropertyStatus.active) ...[
+                      MatchCard(property: p, tenant: me),
                       const SizedBox(height: 20),
                     ],
                     Text('Location', style: Theme.of(context).textTheme.titleMedium),

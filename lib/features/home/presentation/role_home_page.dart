@@ -75,6 +75,18 @@ class AccountScaffold extends ConsumerWidget {
                 onTap: () => context.push('/listings'),
               ),
             ),
+          if (!isLandlord)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('My preferences'),
+                subtitle: Text(user.tenantPreferences.isEmpty
+                    ? 'Set your budget and needs to see match scores.'
+                    : 'Used to score how well homes fit you.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/preferences'),
+              ),
+            ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.person_outline),

@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 6 (untested). Update this file at the end of every phase._
+_Last updated: Phase 7 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 6 done in code: 3D panoramic viewer.** Next: Phase 7 (Matching engine).
+**Phase 7 done in code: matching engine.** Next: Phase 8 (Applications, visits, leases).
 
 | Phase | Status |
 |---|---|
@@ -16,6 +16,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 4 Search, favorites, comparison | code written, untested |
 | 5 Maps & geolocation | code written, untested |
 | 6 3D panoramic viewer | code written, untested |
+| 7 Matching engine | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -57,8 +58,17 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `panorama_rules_test.dart` and three emulator cases in `rules_test/rules.test.js`.
 - Not verified: the WebView JS bridge, tap-to-coordinates in edit mode, and touch behaviour on a real Android device. This is the riskiest piece of the app to run for the first time.
 
+### What Phase 7 added
+- `features/matching/domain/matching_engine.dart`: pure-Dart, explainable, rule-based `MatchingEngine`. **Compatibility** (0-100) = weighted fit: budget 25, location 20, occupants 15, pets 10, smoking 10, lease 10, lifestyle (type + amenities) 10. Criteria the tenant left blank are skipped; with no preferences the score is a neutral 50. Hard conflicts cap the score: pets 50, smoking 50, occupants 40, rent >130% of budget 40. **Suitability** = 75% compatibility + 25% trust (verified listing, verified landlord, landlord trust score when Phase 13 provides it; unverified counts 40, not 0). `matchApplicant` gives the landlord-side view for Phase 8 screening.
+- Tenant **My preferences** page (Account tab): budget range, occupants, lease months, pets, smoker, property types, amenities, up to 3 preferred places (workplace/school) with radius. Saved to `users/{uid}.tenantProfile`.
+- Explore cards show a "NN% match" badge, a **Best match** sort appears once preferences exist, and the listing page shows a breakdown card (per-criterion bars, warnings for deal-breakers).
+- Rules: `tenantProfile` added to the user-editable keys; `trustScore` stays server-only (rules test covers both). No new indexes.
+- Tests: `test/matching_engine_test.dart` (weights, caps, trust blend, applicant view, serialization, best-match sort) plus one emulator case.
+- Known gaps: weights are fixed constants (document them in the thesis; tune with real feedback). Matching is computed on the device. No learning component (rule-based by design so every score can be defended).
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-6:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-7:
+- Phase 7 manual path: as tenant open Account, My preferences, set budget/occupants/pets and a preferred place, save; Explore should show match badges and offer Best match sort; open a listing to see the breakdown; set a budget far below the rent and confirm the warning and a low score.
 - Phase 6 manual path: as landlord open a listing, **Add 360 tour**, upload a 2:1 panorama, add a second room, add an Info, an Appliance and a Go-to-room hotspot, Save view; as tenant open the active listing, **View 360 tour**, drag, tap hotspots, follow the blue arrow. Try a non-2:1 image (warning), delete a linked room (links disappear), and airplane mode (error message).
 - Phase 5 manual path: as landlord create a listing and drop the pin on the map (address fields should prefill); as tenant open Map tab, allow location, tap "My location", search "Alabang", open a pin preview; on Explore tap Near me / Search a place, change the radius, switch to Nearest first; deny location permission and confirm a clear message appears.
 - Expect compile fixes on the first `flutter analyze`.

@@ -7,6 +7,7 @@ import 'package:balaynimo/features/auth/presentation/login_page.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_page.dart';
 import 'package:balaynimo/features/auth/presentation/register_page.dart';
 import 'package:balaynimo/features/home/presentation/role_home_page.dart';
+import 'package:balaynimo/features/matching/presentation/preferences_page.dart';
 import 'package:balaynimo/features/profile/presentation/edit_profile_page.dart';
 import 'package:balaynimo/features/property/presentation/listing_form_page.dart';
 import 'package:balaynimo/features/property/presentation/my_listings_page.dart';
@@ -27,6 +28,7 @@ abstract class Routes {
   static const listings = '/listings';
   static const property = '/property';
   static const compare = '/compare';
+  static const preferences = '/preferences';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -90,6 +92,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => PropertyDetailsPage(propertyId: s.pathParameters['id']!),
       ),
       GoRoute(path: Routes.compare, builder: (_, __) => const ComparePage()),
+      GoRoute(
+          path: Routes.preferences, builder: (_, __) => const PreferencesPage()),
       GoRoute(
         path: Routes.listings,
         builder: (_, __) => const MyListingsPage(),

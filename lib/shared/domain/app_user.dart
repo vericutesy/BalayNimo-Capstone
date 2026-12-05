@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:balaynimo/features/matching/domain/matching_engine.dart';
+
 enum UserRole {
   tenant,
   landlord,
@@ -60,6 +62,8 @@ class AppUser {
     this.city = '',
     this.barangay = '',
     this.emergencyContact = const EmergencyContact(),
+    this.tenantPreferences = const TenantPreferences(),
+    this.trustScore,
     this.createdAt,
   });
 
@@ -74,6 +78,12 @@ class AppUser {
   final String city;
   final String barangay;
   final EmergencyContact emergencyContact;
+
+  /// Tenant search preferences used by the matching engine.
+  final TenantPreferences tenantPreferences;
+
+  /// 0..100, written by Cloud Functions (Phase 13); null until computed.
+  final double? trustScore;
   final DateTime? createdAt;
 
   bool get isVerified => verificationStatus == VerificationStatus.verified;
@@ -96,6 +106,9 @@ class AppUser {
       barangay: (address['barangay'] as String?) ?? '',
       emergencyContact: EmergencyContact.fromMap(
           d['emergencyContact'] as Map<String, dynamic>?),
+      tenantPreferences: TenantPreferences.fromMap(
+          (d['tenantProfile'] as Map?)?.cast<String, dynamic>()),
+      trustScore: (d['trustScore'] as num?)?.toDouble(),
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }

@@ -34,7 +34,7 @@ service cloud.firestore {
         // profile edit
         || (isOwner(uid) && isActive()
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['displayName', 'phoneNumber', 'address', 'emergencyContact', 'updatedAt']))
+                 .hasOnly(['displayName', 'phoneNumber', 'address', 'emergencyContact', 'tenantProfile', 'updatedAt']))
         // submit KYC for review
         || (isOwner(uid) && isActive()
             && request.resource.data.diff(resource.data).affectedKeys()

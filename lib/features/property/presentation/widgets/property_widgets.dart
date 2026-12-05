@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/utils/geo_utils.dart';
+import 'package:balaynimo/features/matching/domain/matching_engine.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 
 class PropertyStatusChip extends StatelessWidget {
@@ -34,10 +35,14 @@ class PropertyCard extends StatelessWidget {
     required this.onTap,
     this.showStatus = false,
     this.distanceKm,
+    this.matchPct,
   });
   final Property property;
   final VoidCallback onTap;
   final bool showStatus;
+
+  /// Compatibility with the tenant's preferences (0..100); hidden when null.
+  final int? matchPct;
 
   /// Distance from the tenant's search center, shown when known.
   final double? distanceKm;
@@ -81,6 +86,12 @@ class PropertyCard extends StatelessWidget {
                     right: 10,
                     child: _Badge(icon: Icons.threed_rotation, text: '360°'),
                   ),
+                if (matchPct != null)
+                  Positioned(
+                    bottom: 10,
+                    left: 10,
+                    child: MatchBadge(pct: matchPct!),
+                  ),
               ]),
             ),
             Padding(
@@ -120,6 +131,29 @@ class PropertyCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "87% match" pill, colored by [MatchResult.levelFor].
+class MatchBadge extends StatelessWidget {
+  const MatchBadge({super.key, required this.pct});
+  final int pct;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (MatchResult.levelFor(pct)) {
+      MatchLevel.excellent => Colors.green.shade700,
+      MatchLevel.good => Colors.teal.shade700,
+      MatchLevel.fair => Colors.orange.shade800,
+      MatchLevel.low => Colors.grey.shade700,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+      child: Text('$pct% match',
+          style: const TextStyle(
+              color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
 }

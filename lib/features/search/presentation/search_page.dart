@@ -9,6 +9,7 @@ import 'package:balaynimo/features/map/data/location_service.dart';
 import 'package:balaynimo/features/map/domain/place.dart';
 import 'package:balaynimo/features/map/presentation/map_providers.dart';
 import 'package:balaynimo/features/map/presentation/place_search_page.dart';
+import 'package:balaynimo/features/matching/domain/matching_engine.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
@@ -81,6 +82,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final favIds = ref.watch(favoriteIdsProvider);
     final compare = ref.watch(compareProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
+    final prefs = ref.watch(tenantPreferencesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -94,7 +96,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ref.read(searchFilterProvider.notifier).update((f) => f.withSort(s)),
             itemBuilder: (_) => [
               for (final s in SortOption.values)
-                if (s != SortOption.distance || filter.near != null)
+                if ((s != SortOption.distance || filter.near != null) &&
+                    (s != SortOption.bestMatch || !prefs.isEmpty))
                   PopupMenuItem(value: s, child: Text(s.label)),
             ],
           ),
@@ -215,6 +218,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       return _ResultCard(
                         property: p,
                         distanceKm: PropertySearch.distanceKm(p, filter),
+                        matchPct: prefs.isEmpty
+                            ? null
+                            : MatchingEngine.match(prefs, p).compatibilityPct,
                         isFavorite: favIds.contains(p.id),
                         inCompare: compare.contains(p.id),
                         onFavorite: user == null
@@ -247,6 +253,7 @@ class _ResultCard extends StatelessWidget {
   const _ResultCard({
     required this.property,
     required this.distanceKm,
+    required this.matchPct,
     required this.isFavorite,
     required this.inCompare,
     required this.onFavorite,
@@ -254,6 +261,7 @@ class _ResultCard extends StatelessWidget {
   });
   final Property property;
   final double? distanceKm;
+  final int? matchPct;
   final bool isFavorite;
   final bool inCompare;
   final VoidCallback? onFavorite;
@@ -265,6 +273,7 @@ class _ResultCard extends StatelessWidget {
       PropertyCard(
         property: property,
         distanceKm: distanceKm,
+        matchPct: matchPct,
         onTap: () => context.push('/property/${property.id}'),
       ),
       Positioned(

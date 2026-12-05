@@ -1,4 +1,5 @@
 import 'package:balaynimo/core/utils/geo_utils.dart';
+import 'package:balaynimo/features/matching/domain/matching_engine.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 
 enum SortOption {
@@ -7,7 +8,10 @@ enum SortOption {
   priceDesc('Price: high to low'),
 
   /// Only meaningful when a search center ([PropertyFilter.near]) is set.
-  distance('Nearest first');
+  distance('Nearest first'),
+
+  /// Highest suitability score first; needs the tenant's preferences.
+  bestMatch('Best match');
 
   const SortOption(this.label);
   final String label;
@@ -189,9 +193,25 @@ class PropertySearch {
   }
 
   /// Filters and sorts. Returns a new list.
-  static List<Property> apply(List<Property> all, PropertyFilter f) {
+  static List<Property> apply(
+    List<Property> all,
+    PropertyFilter f, {
+    TenantPreferences? prefs,
+  }) {
     final out = all.where((p) => matches(p, f)).toList();
     switch (f.sort) {
+      case SortOption.bestMatch:
+        if (prefs == null || prefs.isEmpty) {
+          out.sort(_byNewest);
+        } else {
+          final s = {
+            for (final p in out) p.id: MatchingEngine.match(prefs, p).suitabilityScore
+          };
+          out.sort((a, b) {
+            final c = s[b.id]!.compareTo(s[a.id]!);
+            return c != 0 ? c : _byNewest(a, b);
+          });
+        }
       case SortOption.newest:
         out.sort(_byNewest);
       case SortOption.priceAsc:
