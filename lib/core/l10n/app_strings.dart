@@ -1,10 +1,10 @@
-﻿/// Single source of UI text (English only). To add Filipino later, convert this
+/// Single source of UI text (English only). To add Filipino later, convert this
 /// class to an ARB/`flutter gen-l10n` setup; call sites already go through here.
 class AppStrings {
   const AppStrings._();
 
   static const appName = 'BalayNimo';
-  static const tagline = 'Find your next home, with a 360Â° look first.';
+  static const tagline = 'Find your next home, with a 360° look first.';
 
   // Auth
   static const login = 'Log in';
@@ -111,7 +111,9 @@ class AppStrings {
   static const latitude = 'Latitude';
   static const longitude = 'Longitude';
   static const locationHint =
-      'Enter the exact coordinates (e.g. from a map app). A map pin picker arrives with the Maps phase.';
+      'Drop the pin exactly on the property. Tenants see this location on the map.';
+  static const setLocationOnMap = 'Set location on map';
+  static const changeLocationOnMap = 'Change location on map';
   static const availableFrom = 'Available from';
 }
 

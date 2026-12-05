@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:balaynimo/features/favorites/presentation/favorites_page.dart';
+import 'package:balaynimo/features/map/presentation/map_page.dart';
 import 'package:balaynimo/features/search/presentation/search_page.dart';
 
 /// Tenant home: bottom navigation across Explore, Saved and Account.
@@ -23,6 +24,7 @@ class _TenantShellState extends State<TenantShell> {
     return Scaffold(
       body: IndexedStack(index: _index, children: [
         const SearchPage(),
+        const MapPage(),
         const FavoritesPage(),
         widget.account,
       ]),
@@ -32,6 +34,10 @@ class _TenantShellState extends State<TenantShell> {
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.search), label: 'Explore'),
+          NavigationDestination(
+              icon: Icon(Icons.map_outlined),
+              selectedIcon: Icon(Icons.map),
+              label: 'Map'),
           NavigationDestination(
               icon: Icon(Icons.favorite_border),
               selectedIcon: Icon(Icons.favorite),

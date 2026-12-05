@@ -1,4 +1,4 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +10,7 @@ import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/utils/geohash.dart';
 import 'package:balaynimo/core/utils/validators.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/features/map/presentation/location_picker_page.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/property_rules.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
@@ -169,6 +170,35 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
 
   int _int(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
 
+  /// Opens the map picker; fills coordinates and any empty address fields.
+  Future<void> _pickOnMap() async {
+    final result = await Navigator.of(context).push<PickedLocation>(
+      MaterialPageRoute(
+        builder: (_) => LocationPickerPage(
+          initialLat: double.tryParse(_lat.text.trim()),
+          initialLng: double.tryParse(_lng.text.trim()),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _lat.text = result.lat.toStringAsFixed(6);
+      _lng.text = result.lng.toStringAsFixed(6);
+      final place = result.place;
+      if (place != null) {
+        void fill(TextEditingController c, String v) {
+          if (c.text.trim().isEmpty && v.isNotEmpty) c.text = v;
+        }
+
+        fill(_street, place.street);
+        fill(_barangay, place.barangay);
+        fill(_city, place.city);
+        fill(_province, place.province);
+        fill(_zip, place.zip);
+      }
+    });
+  }
+
   Property _build() {
     final lat = double.parse(_lat.text.trim());
     final lng = double.parse(_lng.text.trim());
@@ -224,7 +254,7 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final i in issues) Text('â€¢ $i')],
+            children: [for (final i in issues) Text('• $i')],
           ),
           actions: [
             TextButton(
@@ -267,7 +297,7 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
   String? _intIn(String? v, {int min = 0, int max = 1000}) {
     final n = int.tryParse((v ?? '').trim());
     if (n == null) return AppStrings.required;
-    if (n < min || n > max) return 'Enter $minâ€“$max';
+    if (n < min || n > max) return 'Enter $min–$max';
     return null;
   }
 
@@ -441,7 +471,7 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                     final base = _intIn(v, min: 1, max: 120);
                     if (base != null) return base;
                     return int.parse(v!.trim()) < _int(_minLease)
-                        ? 'Must be â‰¥ min lease'
+                        ? 'Must be ≥ min lease'
                         : null;
                   },
                 ),
@@ -515,6 +545,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
               Expanded(
                 child: TextFormField(
                   controller: _lat,
+                  readOnly: true,
+                  onTap: _pickOnMap,
                   keyboardType: const TextInputType.numberWithOptions(
                       decimal: true, signed: true),
                   decoration: const InputDecoration(labelText: AppStrings.latitude),
@@ -525,6 +557,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
               Expanded(
                 child: TextFormField(
                   controller: _lng,
+                  readOnly: true,
+                  onTap: _pickOnMap,
                   keyboardType: const TextInputType.numberWithOptions(
                       decimal: true, signed: true),
                   decoration: const InputDecoration(labelText: AppStrings.longitude),
@@ -532,6 +566,14 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 ),
               ),
             ]),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _pickOnMap,
+              icon: const Icon(Icons.pin_drop_outlined),
+              label: Text(_lat.text.isEmpty
+                  ? AppStrings.setLocationOnMap
+                  : AppStrings.changeLocationOnMap),
+            ),
             const SizedBox(height: 6),
             Text(AppStrings.locationHint, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 28),

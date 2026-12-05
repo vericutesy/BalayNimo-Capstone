@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 3 (untested). Update this file at the end of every phase._
+_Last updated: Phase 5 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 4 done in code: Search & filtering, favorites, comparison.** Next: Phase 5 (Maps & geolocation).
+**Phase 5 done in code: Maps & geolocation.** Next: Phase 6 (3D panoramic viewer: Pannellum + WebView, hotspot editor).
 
 | Phase | Status |
 |---|---|
@@ -14,6 +14,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 2 Auth, roles, profile, KYC, admin user review | code written, untested |
 | 3 Property module | code written, untested |
 | 4 Search, favorites, comparison | code written, untested |
+| 5 Maps & geolocation | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -33,10 +34,24 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Rules: `favorites` (tenants only, deterministic id, own data only). New indexes: `properties(status, createdAt desc)` and `favorites(userId, createdAt desc)`; deploy them or Explore/Saved will error.
 - Tests: `property_search_test.dart`, `compare_favorites_test.dart`, plus favorites cases in `rules_test/rules.test.js`.
 - Known gaps / decisions: filtering happens on the newest 200 active listings on the device (fine for demo scale; Phase 5 adds geohash narrowing and distance sort). Compare selection lives in memory, not Firestore, so it resets on restart. `stats.favorites` is not incremented yet (needs a Cloud Function). Phase 4 screens use inline English strings instead of `AppStrings`; move them there before any Filipino translation.
+### What Phase 5 added
+- `features/map/**`: OpenStreetMap (`flutter_map`) with price-pill markers; **Map tab** for tenants (shows the same filtered results as Explore, fit-to-results, my-location dot, radius circle, tap a pin for a preview card); `PlaceSearchPage` (Nominatim geocoding restricted to the Philippines: city, barangay, school, workplace, landmark); `LocationPickerPage` (landlord drops the exact pin, optional GPS, reverse-geocodes to prefill barangay/city/province/ZIP).
+- Explore: **Near me** and **Search a place** chips, distance on cards, **Nearest first** sort, radius chips (1/3/5/10/25 km/any) in the filter sheet. Logic is pure Dart in `features/search/domain/property_search.dart` (`NearPoint`, `withNear`, haversine in `core/utils/geo_utils.dart`).
+- Listing form: lat/lng are now read-only and set only through the map picker. Details page shows a mini map.
+- New packages: `flutter_map ^7.0.2`, `latlong2`, `geolocator ^13`, `http`. No new Firestore collections, so no rules or index changes.
+- Tests: `geo_utils_test`, `geocoding_test` (mock HTTP), `property_search_near_test`, compact-price cases in `formatters_test`.
+- **Android setup needed** (the `android/` folder does not exist until `flutter create`): add to `android/app/src/main/AndroidManifest.xml` inside `<manifest>`:
+  `<uses-permission android:name="android.permission.INTERNET"/>`,
+  `<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>`,
+  `<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>`.
+- Known gaps: filtering is still client-side over the newest 200 active listings (no geohash range queries yet, fine at demo scale). No marker clustering. Nominatim is a free shared service (1 request/second, identifying User-Agent); OSM tiles are for light use; switch to a hosted provider before real traffic. Distance is straight-line, not travel time. Tenants' saved "preferred locations" for matching arrive with Phase 7.
+- Fixed in this phase: earlier edits had corrupted a few non-ASCII characters (peso sign, degree sign, middle dots) in four Dart files and `AppStrings`; restored. Lesson: edit files with the editor tools, not PowerShell `Get-Content`/`Set-Content`.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-4:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-5:
+- Phase 5 manual path: as landlord create a listing and drop the pin on the map (address fields should prefill); as tenant open Map tab, allow location, tap "My location", search "Alabang", open a pin preview; on Explore tap Near me / Search a place, change the radius, switch to Nearest first; deny location permission and confirm a clear message appears.
 - Expect compile fixes on the first `flutter analyze`.
-- Run `flutter test` (7 Dart test files) and `npm install && npm test` for the rules tests (needs Java + Firebase CLI; emulator only, no real keys).
+- Run `flutter test` (10 Dart test files) and `npm install && npm test` for the rules tests (needs Java + Firebase CLI; emulator only, no real keys).
 - Manual path: landlord registers → verifies (admin approves) → creates listing with 3+ photos → submits → admin approves in Listings tab → listing shows Verified/Active; reject path shows the reason; editing an active listing returns it to review; delete works only for drafts.
 - Deploy new indexes (`firebase deploy --only firestore:indexes`) or the My Listings and admin queues will fail with an index-required error.
 - Phase 4 manual path: approve a few listings, then as a tenant search by text, open filters, sort, heart a listing (appears in Saved, survives restart), add 2-3 to Compare and open the table, try adding a 4th (blocked), open a listing from Saved.

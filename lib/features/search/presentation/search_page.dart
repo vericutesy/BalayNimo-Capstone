@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
+import 'package:balaynimo/features/map/data/location_service.dart';
+import 'package:balaynimo/features/map/domain/place.dart';
+import 'package:balaynimo/features/map/presentation/map_providers.dart';
+import 'package:balaynimo/features/map/presentation/place_search_page.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
@@ -46,6 +50,30 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (result != null) ref.read(searchFilterProvider.notifier).state = result;
   }
 
+  bool _locating = false;
+
+  Future<void> _nearMe() async {
+    setState(() => _locating = true);
+    final res = await ref.read(locationServiceProvider).current();
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (!res.isOk) {
+      showMessage(context, locationFailureMessage(res.failure!), error: true);
+      return;
+    }
+    ref.read(searchFilterProvider.notifier).update((f) =>
+        f.withNear(NearPoint(lat: res.lat!, lng: res.lng!, label: 'Near me')));
+  }
+
+  Future<void> _searchPlace() async {
+    final place = await Navigator.of(context).push<Place>(
+      MaterialPageRoute(builder: (_) => const PlaceSearchPage()),
+    );
+    if (place == null) return;
+    ref.read(searchFilterProvider.notifier).update((f) => f.withNear(
+        NearPoint(lat: place.lat, lng: place.lng, label: place.shortLabel)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final filter = ref.watch(searchFilterProvider);
@@ -66,7 +94,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ref.read(searchFilterProvider.notifier).update((f) => f.withSort(s)),
             itemBuilder: (_) => [
               for (final s in SortOption.values)
-                PopupMenuItem(value: s, child: Text(s.label)),
+                if (s != SortOption.distance || filter.near != null)
+                  PopupMenuItem(value: s, child: Text(s.label)),
             ],
           ),
         ],
@@ -114,6 +143,45 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             ),
           ]),
         ),
+        SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              if (filter.near != null)
+                InputChip(
+                  avatar: const Icon(Icons.place, size: 18),
+                  label: Text(
+                    filter.radiusKm == null
+                        ? filter.near!.label
+                        : '${filter.near!.label} · ${filter.radiusKm!.round()} km',
+                  ),
+                  onDeleted: () => ref
+                      .read(searchFilterProvider.notifier)
+                      .update((f) => f.withNear(null)),
+                )
+              else ...[
+                ActionChip(
+                  avatar: _locating
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location, size: 18),
+                  label: const Text('Near me'),
+                  onPressed: _locating ? null : _nearMe,
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.place_outlined, size: 18),
+                  label: const Text('Search a place'),
+                  onPressed: _searchPlace,
+                ),
+              ],
+            ],
+          ),
+        ),
         Expanded(
           child: results.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -146,6 +214,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       final p = items[i - 1];
                       return _ResultCard(
                         property: p,
+                        distanceKm: PropertySearch.distanceKm(p, filter),
                         isFavorite: favIds.contains(p.id),
                         inCompare: compare.contains(p.id),
                         onFavorite: user == null
@@ -177,12 +246,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 class _ResultCard extends StatelessWidget {
   const _ResultCard({
     required this.property,
+    required this.distanceKm,
     required this.isFavorite,
     required this.inCompare,
     required this.onFavorite,
     required this.onCompare,
   });
   final Property property;
+  final double? distanceKm;
   final bool isFavorite;
   final bool inCompare;
   final VoidCallback? onFavorite;
@@ -193,6 +264,7 @@ class _ResultCard extends StatelessWidget {
     return Stack(children: [
       PropertyCard(
         property: property,
+        distanceKm: distanceKm,
         onTap: () => context.push('/property/${property.id}'),
       ),
       Positioned(

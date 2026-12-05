@@ -1,11 +1,23 @@
+import 'package:balaynimo/core/utils/geo_utils.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 
 enum SortOption {
   newest('Newest'),
   priceAsc('Price: low to high'),
-  priceDesc('Price: high to low');
+  priceDesc('Price: high to low'),
+
+  /// Only meaningful when a search center ([PropertyFilter.near]) is set.
+  distance('Nearest first');
 
   const SortOption(this.label);
+  final String label;
+}
+
+/// A search center: the user's location or a picked place/landmark.
+class NearPoint {
+  const NearPoint({required this.lat, required this.lng, required this.label});
+  final double lat;
+  final double lng;
   final String label;
 }
 
@@ -26,8 +38,12 @@ class PropertyFilter {
     this.availableBy,
     this.verifiedOnly = false,
     this.with360Only = false,
+    this.near,
+    this.radiusKm,
     this.sort = SortOption.newest,
   });
+
+  static const defaultRadiusKm = 5.0;
 
   final String query;
   final int? minPriceCentavos;
@@ -47,12 +63,43 @@ class PropertyFilter {
   final DateTime? availableBy;
   final bool verifiedOnly;
   final bool with360Only;
+
+  /// Search center and radius. `radiusKm == null` with a center means
+  /// "sort by distance but do not cut off".
+  final NearPoint? near;
+  final double? radiusKm;
   final SortOption sort;
 
   PropertyFilter withQuery(String q) => _copy(query: q);
   PropertyFilter withSort(SortOption s) => _copy(sort: s);
 
-  PropertyFilter _copy({String? query, SortOption? sort}) => PropertyFilter(
+  /// Sets (or, with null, clears) the search center. Setting a center selects
+  /// the default radius and distance sort; clearing it drops both.
+  PropertyFilter withNear(NearPoint? point, {double? radiusKm}) {
+    if (point == null) {
+      return _copy(
+        clearNear: true,
+        sort: sort == SortOption.distance ? SortOption.newest : sort,
+      );
+    }
+    return _copy(
+      near: point,
+      radiusKm: radiusKm ?? this.radiusKm ?? defaultRadiusKm,
+      sort: SortOption.distance,
+    );
+  }
+
+  PropertyFilter withRadius(double? km) => _copy(radiusKm: km, setRadius: true);
+
+  PropertyFilter _copy({
+    String? query,
+    SortOption? sort,
+    NearPoint? near,
+    double? radiusKm,
+    bool setRadius = false,
+    bool clearNear = false,
+  }) =>
+      PropertyFilter(
         query: query ?? this.query,
         minPriceCentavos: minPriceCentavos,
         maxPriceCentavos: maxPriceCentavos,
@@ -67,10 +114,13 @@ class PropertyFilter {
         availableBy: availableBy,
         verifiedOnly: verifiedOnly,
         with360Only: with360Only,
+        near: clearNear ? null : (near ?? this.near),
+        radiusKm: clearNear ? null : (setRadius || radiusKm != null ? radiusKm : this.radiusKm),
         sort: sort ?? this.sort,
       );
 
-  /// Number of advanced filters in effect (query and sort excluded).
+  /// Number of advanced filters in effect (query, sort and location excluded;
+  /// location is shown by its own chip).
   int get activeCount => [
         minPriceCentavos != null || maxPriceCentavos != null,
         types.isNotEmpty,
@@ -89,6 +139,13 @@ class PropertyFilter {
 
 class PropertySearch {
   const PropertySearch._();
+
+  /// Distance from the filter's search center, or null when there is none.
+  static double? distanceKm(Property p, PropertyFilter f) {
+    final n = f.near;
+    if (n == null) return null;
+    return GeoMath.distanceKm(n.lat, n.lng, p.location.lat, p.location.lng);
+  }
 
   static bool matches(Property p, PropertyFilter f) {
     if (!PropertyRulesVisibility.isVisible(p)) return false;
@@ -125,6 +182,9 @@ class PropertySearch {
     if (f.availableBy != null && p.availableFrom.isAfter(f.availableBy!)) return false;
     if (f.verifiedOnly && !p.isVerifiedListing) return false;
     if (f.with360Only && !p.hasPanorama) return false;
+    if (f.near != null && f.radiusKm != null) {
+      if (distanceKm(p, f)! > f.radiusKm!) return false;
+    }
     return true;
   }
 
@@ -133,19 +193,28 @@ class PropertySearch {
     final out = all.where((p) => matches(p, f)).toList();
     switch (f.sort) {
       case SortOption.newest:
-        out.sort((a, b) {
-          final ad = a.createdAt, bd = b.createdAt;
-          if (ad == null && bd == null) return 0;
-          if (ad == null) return 1;
-          if (bd == null) return -1;
-          return bd.compareTo(ad);
-        });
+        out.sort(_byNewest);
       case SortOption.priceAsc:
         out.sort((a, b) => a.priceCentavos.compareTo(b.priceCentavos));
       case SortOption.priceDesc:
         out.sort((a, b) => b.priceCentavos.compareTo(a.priceCentavos));
+      case SortOption.distance:
+        if (f.near == null) {
+          out.sort(_byNewest);
+        } else {
+          final d = {for (final p in out) p.id: distanceKm(p, f)!};
+          out.sort((a, b) => d[a.id]!.compareTo(d[b.id]!));
+        }
     }
     return out;
+  }
+
+  static int _byNewest(Property a, Property b) {
+    final ad = a.createdAt, bd = b.createdAt;
+    if (ad == null && bd == null) return 0;
+    if (ad == null) return 1;
+    if (bd == null) return -1;
+    return bd.compareTo(ad);
   }
 }
 

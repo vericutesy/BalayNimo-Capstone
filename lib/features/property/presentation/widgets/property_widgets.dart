@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:balaynimo/core/utils/formatters.dart';
+import 'package:balaynimo/core/utils/geo_utils.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 
 class PropertyStatusChip extends StatelessWidget {
@@ -32,10 +33,14 @@ class PropertyCard extends StatelessWidget {
     required this.property,
     required this.onTap,
     this.showStatus = false,
+    this.distanceKm,
   });
   final Property property;
   final VoidCallback onTap;
   final bool showStatus;
+
+  /// Distance from the tenant's search center, shown when known.
+  final double? distanceKm;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +100,10 @@ class PropertyCard extends StatelessWidget {
                   ]),
                   const SizedBox(height: 2),
                   Text(
-                    p.address.oneLine.isEmpty ? '—' : p.address.oneLine,
+                    [
+                      p.address.oneLine.isEmpty ? '—' : p.address.oneLine,
+                      if (distanceKm != null) GeoMath.formatDistance(distanceKm!),
+                    ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,

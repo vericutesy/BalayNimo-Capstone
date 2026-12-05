@@ -17,6 +17,15 @@ void main() {
     });
   });
 
+  group('Money.compactPeso', () {
+    test('shortens for map pins', () {
+      expect(Money.compactPeso(65000), '₱650');
+      expect(Money.compactPeso(850000), '₱8.5k');
+      expect(Money.compactPeso(1200000), '₱12k');
+      expect(Money.compactPeso(1250000), '₱12.5k');
+    });
+  });
+
   group('Money.peso', () {
     test('formats whole and fractional amounts', () {
       expect(Money.peso(1250000), '₱12,500');

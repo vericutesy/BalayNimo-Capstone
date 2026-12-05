@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +7,7 @@ import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
+import 'package:balaynimo/features/map/presentation/map_widgets.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
@@ -119,8 +120,12 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                     const SizedBox(height: 20),
                     Text(p.description),
                     const SizedBox(height: 20),
+                    Text('Location', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    PropertyMiniMap(lat: p.location.lat, lng: p.location.lng),
+                    const SizedBox(height: 20),
                     _kv('Type', p.type.label),
-                    _kv('Lease', '${p.minLeaseMonths}â€“${p.maxLeaseMonths} months'),
+                    _kv('Lease', '${p.minLeaseMonths}–${p.maxLeaseMonths} months'),
                     _kv('Deposit / advance',
                         '${p.depositMonths} / ${p.advanceMonths} month(s)'),
                     _kv('Available from', Dates.short(p.availableFrom)),
@@ -138,7 +143,7 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                       const SizedBox(height: 16),
                       Text('House rules',
                           style: Theme.of(context).textTheme.titleMedium),
-                      for (final r in p.houseRules) Text('â€¢ $r'),
+                      for (final r in p.houseRules) Text('• $r'),
                     ],
                     if (p.status == PropertyStatus.rejected &&
                         p.rejectReason != null &&

@@ -48,6 +48,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   late bool _verified = widget.current.verifiedOnly;
   late bool _pano = widget.current.with360Only;
   late DateTime? _availableBy = widget.current.availableBy;
+  late double? _radius = widget.current.radiusKm;
 
   @override
   void dispose() {
@@ -93,6 +94,8 @@ class _FilterSheetState extends State<_FilterSheet> {
       PropertyFilter(
         query: widget.current.query,
         sort: widget.current.sort,
+        near: widget.current.near,
+        radiusKm: widget.current.near == null ? null : _radius,
         minPriceCentavos: min,
         maxPriceCentavos: max,
         types: _types,
@@ -146,6 +149,24 @@ class _FilterSheetState extends State<_FilterSheet> {
                   TextButton(onPressed: _reset, child: const Text('Reset')),
                 ]),
                 const SizedBox(height: 8),
+                if (widget.current.near != null) ...[
+                  Text('Distance from ${widget.current.near!.label}', style: h),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, children: [
+                    for (final km in [1.0, 3.0, 5.0, 10.0, 25.0])
+                      ChoiceChip(
+                        label: Text('${km.round()} km'),
+                        selected: _radius == km,
+                        onSelected: (_) => setState(() => _radius = km),
+                      ),
+                    ChoiceChip(
+                      label: const Text('Any'),
+                      selected: _radius == null,
+                      onSelected: (_) => setState(() => _radius = null),
+                    ),
+                  ]),
+                  const SizedBox(height: 20),
+                ],
                 Text('Monthly budget (₱)', style: h),
                 const SizedBox(height: 8),
                 Row(children: [

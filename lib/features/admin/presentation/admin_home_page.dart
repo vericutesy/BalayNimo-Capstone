@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:balaynimo/core/l10n/app_strings.dart';
@@ -20,7 +20,7 @@ class AdminHomePage extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('${AppStrings.appName} Â· ${AppStrings.admin}'),
+          title: const Text('${AppStrings.appName} · ${AppStrings.admin}'),
           actions: [
             IconButton(
               tooltip: AppStrings.logout,
@@ -59,7 +59,7 @@ class _PendingTab extends ConsumerWidget {
                 return ListTile(
                   leading: CircleAvatar(child: Text(_initial(u))),
                   title: Text(u.displayName),
-                  subtitle: Text('${u.role.name} Â· ${u.email}'),
+                  subtitle: Text('${u.role.name} · ${u.email}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => _ReviewPage(user: u))),
@@ -135,7 +135,7 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('${u.role.name.toUpperCase()} Â· ${u.email}\n${u.phoneNumber}'),
+          Text('${u.role.name.toUpperCase()} · ${u.email}\n${u.phoneNumber}'),
           const SizedBox(height: 16),
           FutureBuilder<List<KycDocument>>(
             future: _docs,
@@ -203,7 +203,7 @@ class _UsersTab extends ConsumerWidget {
           return ListTile(
             leading: CircleAvatar(child: Text(_initial(u))),
             title: Text(u.displayName),
-            subtitle: Text('${u.role.name} Â· ${u.email}'),
+            subtitle: Text('${u.role.name} · ${u.email}'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               VerificationChip(u.verificationStatus),
               if (!isMe && u.role != UserRole.admin)
