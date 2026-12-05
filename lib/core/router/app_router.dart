@@ -12,6 +12,7 @@ import 'package:balaynimo/features/comparison/presentation/compare_page.dart';
 import 'package:balaynimo/features/auth/presentation/register_page.dart';
 import 'package:balaynimo/features/home/presentation/role_home_page.dart';
 import 'package:balaynimo/features/matching/presentation/preferences_page.dart';
+import 'package:balaynimo/features/payments/presentation/payments_page.dart';
 import 'package:balaynimo/features/profile/presentation/edit_profile_page.dart';
 import 'package:balaynimo/features/property/presentation/listing_form_page.dart';
 import 'package:balaynimo/features/property/presentation/my_listings_page.dart';
@@ -35,6 +36,7 @@ abstract class Routes {
   static const preferences = '/preferences';
   static const applications = '/applications';
   static const leases = '/leases';
+  static const payments = '/payments';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -112,12 +114,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+          path: Routes.payments, builder: (_, __) => const PaymentHistoryPage()),
+      GoRoute(
         path: Routes.leases,
         builder: (_, __) => const LeasesPage(),
         routes: [
           GoRoute(
             path: ':id',
             builder: (_, s) => LeaseDetailsPage(leaseId: s.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'payments',
+                builder: (_, s) => PaymentsPage(leaseId: s.pathParameters['id']!),
+              ),
+            ],
           ),
         ],
       ),

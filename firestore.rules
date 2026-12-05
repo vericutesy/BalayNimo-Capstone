@@ -303,6 +303,26 @@ service cloud.firestore {
       }
     }
 
+    // ---------- payments ----------
+    // Written only by Cloud Functions (Admin SDK): createCheckout and the PayMongo webhook.
+    // Clients can read their own, never write, so a paid status cannot be forged.
+    match /payments/{paymentId} {
+      allow read: if signedIn() && (isAdmin()
+        || resource.data.tenantId == request.auth.uid
+        || resource.data.landlordId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ---------- notifications ----------
+    // Created by Cloud Functions; the owner can mark them read or remove them.
+    match /notifications/{noteId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if false;
+    }
+
     // ---------- audit log ----------
     match /audit_logs/{id} {
       allow create: if isAdmin() && request.resource.data.actorId == request.auth.uid;

@@ -385,3 +385,45 @@ test('only parties read leases and inspections; the other party acknowledges', a
   await assertSucceeds(updateDoc(doc(as('land1').firestore(), 'leases/tenant1_p1/inspections/i1'), { acknowledgedBy: 'land1' }));
   await assertFails(getDoc(doc(as('tenant2').firestore(), 'leases/tenant1_p1/inspections/i1')));
 });
+
+// ---------------- payments and notifications (Phase 9) ----------------
+test('clients can never write payments; only the two parties read them', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'payments/L1_rent_2027-03'),
+      { leaseId: 'L1', tenantId: 'tenant1', landlordId: 'land1', status: 'pending', amountCentavos: 1000000 });
+  });
+  const p = (uid) => doc(as(uid).firestore(), 'payments/L1_rent_2027-03');
+  await assertSucceeds(getDoc(p('tenant1')));
+  await assertSucceeds(getDoc(p('land1')));
+  await assertFails(getDoc(p('land2')));
+  // a tenant cannot mark their own payment paid, nor create one
+  await assertFails(updateDoc(p('tenant1'), { status: 'paid' }));
+  await assertFails(updateDoc(p('land1'), { status: 'paid' }));
+  await assertFails(setDoc(doc(as('tenant1').firestore(), 'payments/new'),
+    { leaseId: 'L1', tenantId: 'tenant1', landlordId: 'land1', status: 'paid' }));
+});
+
+test('payments list query is limited to the caller', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'payments/a'), { leaseId: 'L1', tenantId: 'tenant1', landlordId: 'land1', status: 'paid' });
+    await setDoc(doc(db, 'payments/b'), { leaseId: 'L2', tenantId: 'tenant2', landlordId: 'land1', status: 'paid' });
+  });
+  const db = as('tenant1').firestore();
+  await assertSucceeds(getDocs(query(collection(db, 'payments'), where('tenantId', '==', 'tenant1'))));
+  await assertFails(getDocs(query(collection(db, 'payments'), where('tenantId', '==', 'tenant2'))));
+});
+
+test('notifications: owner reads, marks read and deletes; nobody creates from the client', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'notifications/n1'), { userId: 'tenant1', title: 't', read: false });
+  });
+  const n = (uid) => doc(as(uid).firestore(), 'notifications/n1');
+  await assertSucceeds(getDoc(n('tenant1')));
+  await assertFails(getDoc(n('land1')));
+  await assertFails(updateDoc(n('tenant1'), { title: 'edited' }));
+  await assertFails(updateDoc(n('land1'), { read: true }));
+  await assertSucceeds(updateDoc(n('tenant1'), { read: true }));
+  await assertFails(setDoc(doc(as('tenant1').firestore(), 'notifications/n2'), { userId: 'tenant1', title: 'x', read: false }));
+  await assertSucceeds(deleteDoc(n('tenant1')));
+});

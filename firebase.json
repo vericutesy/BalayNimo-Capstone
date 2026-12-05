@@ -6,6 +6,13 @@
   "storage": {
     "rules": "storage.rules"
   },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": ["node_modules", ".git", "*.log", "test"]
+    }
+  ],
   "emulators": {
     "firestore": { "port": 8080 },
     "storage": { "port": 9199 },

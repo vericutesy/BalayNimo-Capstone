@@ -91,6 +91,14 @@ class AccountScaffold extends ConsumerWidget {
               onTap: () => context.push('/leases'),
             ),
           ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(isLandlord ? 'Payments received' : 'Payment history'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/payments'),
+            ),
+          ),
           if (!isLandlord)
             Card(
               child: ListTile(

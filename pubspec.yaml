@@ -29,6 +29,9 @@ dependencies:
   http: ^1.2.2
   # 360 viewer (Phase 6): Pannellum inside a WebView.
   webview_flutter: ^4.10.0
+  # Payments (Phase 9): callable Cloud Function + open the PayMongo checkout link.
+  cloud_functions: any
+  url_launcher: any
 
 dev_dependencies:
   flutter_test:

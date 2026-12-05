@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 8 (untested). Update this file at the end of every phase._
+_Last updated: Phase 9 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 8 done in code: applications, visit scheduling, leases.** Next: Phase 9 (Payments).
+**Phase 9 done in code: payments (PayMongo test mode via Cloud Functions).** Next: Phase 10 (Maintenance).
 
 | Phase | Status |
 |---|---|
@@ -18,6 +18,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 6 3D panoramic viewer | code written, untested |
 | 7 Matching engine | code written, untested |
 | 8 Applications, visits, leases | code written, untested |
+| 9 Payments | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -76,8 +77,22 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Rules + indexes: four new composite indexes (tenantId/landlordId + updatedAt desc on applications and leases): **deploy them**. 8 new emulator cases in `rules_test/rules.test.js`; Dart tests `application_rules_test.dart`, `lease_rules_test.dart`.
 - Known gaps: no push notification yet when status changes (Phase 12). `stats.applications` on the listing is not incremented (needs a Cloud Function). The lease is an in-app agreement, not a notarized contract; no PDF export yet. Marking the listing `rented` after activation is still a manual landlord action. Inspection photos are not supported yet.
 
+### What Phase 9 added
+- **Cloud Functions (TypeScript, `functions/`, region asia-southeast1, Node 20, Blaze plan):**
+  - `createCheckout` (callable): tenant-only; computes the amount **on the server** from the lease (deposit, advance, or a rent month plus late fee), creates a PayMongo **Checkout Session** (GCash and Maya), stores a `pending` payment, returns the checkout URL. Reuses a still-fresh session instead of creating duplicates. One payment doc per obligation (`{leaseId}_rent_{YYYY-MM}`, `{leaseId}_deposit`, `{leaseId}_advance`), so double payment is blocked.
+  - `paymongoWebhook` (HTTPS): verifies the `Paymongo-Signature` HMAC, then in a transaction marks the payment `paid`, stores method + receipt number (`BN-YYYYMM-XXXXXX`) and notifies tenant and landlord. Idempotent.
+  - `rentReminders` (daily 08:00 Manila): writes `notifications` docs 3 days before, on the due day, +1 and +7 days (landlord also told at +7). Phase 12 delivers them as push.
+- App: **Payments and receipts** on a signed lease (deposit, advance, monthly schedule with Paid / Covered by advance / Due / Overdue, **Pay** opens PayMongo checkout in the browser, the page updates live when the webhook lands), receipt sheet, **Payment history / Payments received** in the Account tab, **Move-in cost estimate** card on listings.
+- Rules: `payments` readable by the two parties and admin, **no client writes at all** (status cannot be forged); `notifications` owner can read, mark read, delete. Two new composite indexes on `payments`.
+- Policy constants (same in `functions/src/pricing.ts` and `lib/features/payments/domain/payment.dart`): 3-day grace, then a flat 3% late fee once per overdue month; advance rent covers the first `advance / rent` months. Change both files together.
+- Tests: `functions/test/pricing.test.ts` (late fee, amounts, ids, receipts, reminders, webhook signature, checkout body, event parsing), `test/payment_rules_test.dart`, 3 emulator cases.
+- New Flutter packages: `cloud_functions`, `url_launcher`.
+- **Setup you must do (no keys are in the repo):** create a PayMongo **test** account; `cd functions && npm install`; `firebase functions:secrets:set PAYMONGO_SECRET_KEY` (sk_test_...) and `PAYMONGO_WEBHOOK_SECRET`; copy `functions/.env.example` to `functions/.env` and set the success/cancel URLs; `firebase deploy --only functions,firestore`; in the PayMongo dashboard register a webhook for event `checkout_session.payment.paid` pointing at the deployed `paymongoWebhook` URL and use its signing secret. Android: add `<queries>` for `https` VIEW intents to the manifest if the checkout link does not open (url_launcher requirement on Android 11+).
+- Known gaps: PayMongo min charge is PHP 20. Payouts to landlords are not modelled (the platform only records that the tenant paid; in test mode no real money moves). Receipts are on-screen, no PDF/BIR. No refunds or partial payments. Payment methods are GCash and Maya only (PayMongo `paymaya` = Maya). Late-fee policy is global, not per lease.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-8:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-9:
+- Phase 9 manual path (needs the setup above): with an active lease, tenant opens Lease then **Payments and receipts**, taps Pay on the deposit, completes the PayMongo **test** checkout (GCash/Maya test flow), returns: the row flips to Paid with a receipt; landlord sees it in Payments received; try paying the same item again (blocked), a month inside the lease, and watch a past-due month show Overdue with the late fee. Run `cd functions && npm test` for the pure logic.
 - Phase 8 manual path: tenant (verified) opens an active listing, **Apply to rent**; landlord sees it in Applications received with the match score, proposes a visit, tenant confirms; landlord approves, **Create lease**, both sign (lease turns Active); tenant requests termination and landlord accepts; add a move-in inspection and have the other user acknowledge it. Try applying twice (blocked), unverified tenant (prompted to verify), withdrawing and re-applying.
 - Phase 7 manual path: as tenant open Account, My preferences, set budget/occupants/pets and a preferred place, save; Explore should show match badges and offer Best match sort; open a listing to see the breakdown; set a budget far below the rent and confirm the warning and a low score.
 - Phase 6 manual path: as landlord open a listing, **Add 360 tour**, upload a 2:1 panorama, add a second room, add an Info, an Appliance and a Go-to-room hotspot, Save view; as tenant open the active listing, **View 360 tour**, drag, tap hotspots, follow the blue arrow. Try a non-2:1 image (warning), delete a linked room (links disappear), and airplane mode (error message).

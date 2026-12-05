@@ -13,6 +13,7 @@ import 'package:balaynimo/features/favorites/presentation/favorites_providers.da
 import 'package:balaynimo/features/map/presentation/map_widgets.dart';
 import 'package:balaynimo/features/matching/presentation/match_card.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_manager_page.dart';
+import 'package:balaynimo/features/payments/presentation/move_in_cost_card.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_viewer_page.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
@@ -150,6 +151,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         me.role == UserRole.tenant &&
                         p.status == PropertyStatus.active) ...[
                       MatchCard(property: p, tenant: me),
+                      const SizedBox(height: 12),
+                      MoveInCostCard(property: p),
                       const SizedBox(height: 12),
                       _applyButton(p, me),
                       const SizedBox(height: 20),

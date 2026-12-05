@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
@@ -87,6 +88,15 @@ class _State extends ConsumerState<LeaseDetailsPage> {
             const SizedBox(height: 16),
             _signatures(l),
             const SizedBox(height: 16),
+            if (l.fullySigned)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: FilledButton.icon(
+                  onPressed: () => context.push('/leases/${l.id}/payments'),
+                  icon: const Icon(Icons.payments_outlined),
+                  label: const Text('Payments and receipts'),
+                ),
+              ),
             ..._actions(l, me.uid, repo, now),
             if (l.status.isLive || l.status == LeaseStatus.terminated || status == LeaseStatus.expired) ...[
               const SizedBox(height: 24),
