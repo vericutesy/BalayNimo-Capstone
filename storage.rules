@@ -29,7 +29,14 @@ service firebase.storage {
       allow create, update: if ownsProperty(propertyId) && isImageUnder(10);
       allow delete: if ownsProperty(propertyId) || isAdmin();
     }
-    // Later phases (panoramas, panoramas, receipts, ...) add rules here.
+    // 360 panoramas (equirectangular JPEGs, larger limit).
+    match /properties/{propertyId}/panoramas/{file} {
+      allow read: if signedIn();
+      allow create, update: if ownsProperty(propertyId) && isImageUnder(25);
+      allow delete: if ownsProperty(propertyId) || isAdmin();
+    }
+
+    // Later phases (, panoramas, receipts, ...) add rules here.
     match /{allPaths=**} {
       allow read, write: if false;
     }

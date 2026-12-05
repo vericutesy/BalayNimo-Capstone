@@ -27,6 +27,8 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^13.0.2
   http: ^1.2.2
+  # 360 viewer (Phase 6): Pannellum inside a WebView.
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:

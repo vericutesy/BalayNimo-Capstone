@@ -93,6 +93,26 @@ service cloud.firestore {
                 && statusNew() == 'pending_review'));
     }
 
+    // Panorama counters may change on a live listing without re-review
+    // (the 360 photos themselves are reviewed with the listing on next edit).
+    function landlordPanoramaMeta() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['hasPanorama', 'panoramaSceneCount', 'updatedAt']);
+    }
+    function ownsProperty(propertyId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/properties/$(propertyId)).data.landlordId == request.auth.uid;
+    }
+    function propertyIsActive(propertyId) {
+      return get(/databases/$(database)/documents/properties/$(propertyId)).data.status == 'active';
+    }
+
+    match /properties/{propertyId}/panorama_scenes/{sceneId} {
+      allow read: if isAdmin() || ownsProperty(propertyId)
+        || (signedIn() && propertyIsActive(propertyId));
+      allow create, update, delete: if isLandlord() && ownsProperty(propertyId);
+    }
+
     match /properties/{propertyId} {
       // Tenants may only see active listings; owners and admins see their own / all.
       allow read: if isAdmin()
@@ -108,7 +128,7 @@ service cloud.firestore {
 
       allow update: if isAdmin()
         || (isLandlord() && resource.data.landlordId == request.auth.uid
-            && (landlordToggle() || landlordEdit()));
+            && (landlordToggle() || landlordEdit() || landlordPanoramaMeta()));
 
       allow delete: if isAdmin()
         || (isLandlord() && resource.data.landlordId == request.auth.uid

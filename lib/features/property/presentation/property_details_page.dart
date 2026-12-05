@@ -8,6 +8,8 @@ import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/features/map/presentation/map_widgets.dart';
+import 'package:balaynimo/features/panorama/presentation/panorama_manager_page.dart';
+import 'package:balaynimo/features/panorama/presentation/panorama_viewer_page.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
@@ -120,6 +122,26 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                     const SizedBox(height: 20),
                     Text(p.description),
                     const SizedBox(height: 20),
+                    if (p.hasPanorama) ...[
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) =>
+                                PanoramaViewerPage(propertyId: p.id, title: p.title))),
+                        icon: const Icon(Icons.threed_rotation),
+                        label: Text('View 360° tour (${p.panoramaSceneCount} room'
+                            '${p.panoramaSceneCount == 1 ? '' : 's'})'),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (isOwner) ...[
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => PanoramaManagerPage(propertyId: p.id))),
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                        label: Text(p.hasPanorama ? 'Manage 360° tour' : 'Add 360° tour'),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     Text('Location', style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     PropertyMiniMap(lat: p.location.lat, lng: p.location.lng),

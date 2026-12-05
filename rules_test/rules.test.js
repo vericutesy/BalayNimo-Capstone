@@ -169,6 +169,44 @@ test('KYC files are private to owner and admin', async () => {
   await assertSucceeds(getBytes(ref(as('admin1').storage(), 'kyc/tenant1/government_id.jpg')));
 });
 
+// ---------------- panorama ----------------
+test('only the owner edits panorama scenes; tenants read them on active listings only', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'properties/live'), draftProperty('land1', { status: 'active', verificationStatus: 'verified' }));
+    await setDoc(doc(db, 'properties/hidden'), draftProperty('land1'));
+    await setDoc(doc(db, 'properties/live/panorama_scenes/s1'), { title: 'Living' });
+    await setDoc(doc(db, 'properties/hidden/panorama_scenes/s1'), { title: 'Living' });
+  });
+  const owner = as('land1').firestore();
+  await assertSucceeds(setDoc(doc(owner, 'properties/live/panorama_scenes/s2'), { title: 'Kitchen' }));
+  await assertFails(setDoc(doc(as('land2').firestore(), 'properties/live/panorama_scenes/s3'), { title: 'x' }));
+  await assertFails(setDoc(doc(as('tenant1').firestore(), 'properties/live/panorama_scenes/s3'), { title: 'x' }));
+  const tenant = as('tenant1').firestore();
+  await assertSucceeds(getDoc(doc(tenant, 'properties/live/panorama_scenes/s1')));
+  await assertFails(getDoc(doc(tenant, 'properties/hidden/panorama_scenes/s1')));
+});
+
+test('owner can update panorama counters on a live listing but not other fields', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'properties/live'), draftProperty('land1', { status: 'active', verificationStatus: 'verified' }));
+  });
+  const db = as('land1').firestore();
+  await assertSucceeds(updateDoc(doc(db, 'properties/live'), { hasPanorama: true, panoramaSceneCount: 2, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'properties/live'), { hasPanorama: true, title: 'sneaky' }));
+});
+
+test('panorama files: owner uploads, signed-in read, big limit', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'properties/p1'), draftProperty('land1'));
+  });
+  const bytes = new Uint8Array([1, 2, 3]);
+  const meta = { contentType: 'image/jpeg' };
+  await assertSucceeds(uploadBytes(ref(as('land1').storage(), 'properties/p1/panoramas/s1.jpg'), bytes, meta));
+  await assertFails(uploadBytes(ref(as('land2').storage(), 'properties/p1/panoramas/s2.jpg'), bytes, meta));
+  await assertSucceeds(getBytes(ref(as('tenant1').storage(), 'properties/p1/panoramas/s1.jpg')));
+});
+
 // ---------------- favorites ----------------
 test('tenants manage only their own favorites with the deterministic id', async () => {
   const db = as('tenant1').firestore();

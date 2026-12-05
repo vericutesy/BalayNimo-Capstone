@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 5 (untested). Update this file at the end of every phase._
+_Last updated: Phase 6 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 5 done in code: Maps & geolocation.** Next: Phase 6 (3D panoramic viewer: Pannellum + WebView, hotspot editor).
+**Phase 6 done in code: 3D panoramic viewer.** Next: Phase 7 (Matching engine).
 
 | Phase | Status |
 |---|---|
@@ -15,6 +15,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 3 Property module | code written, untested |
 | 4 Search, favorites, comparison | code written, untested |
 | 5 Maps & geolocation | code written, untested |
+| 6 3D panoramic viewer | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -47,8 +48,18 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Known gaps: filtering is still client-side over the newest 200 active listings (no geohash range queries yet, fine at demo scale). No marker clustering. Nominatim is a free shared service (1 request/second, identifying User-Agent); OSM tiles are for light use; switch to a hosted provider before real traffic. Distance is straight-line, not travel time. Tenants' saved "preferred locations" for matching arrive with Phase 7.
 - Fixed in this phase: earlier edits had corrupted a few non-ASCII characters (peso sign, degree sign, middle dots) in four Dart files and `AppStrings`; restored. Lesson: edit files with the editor tools, not PowerShell `Get-Content`/`Set-Content`.
 
+### What Phase 6 added
+- `features/panorama/**`: Pannellum 360 viewer inside `webview_flutter` (HTML in `panorama_html.dart`, JS channel `Flutter`), tenant tour page (tap red dots for info/appliance details, blue arrows to change rooms), landlord **Manage 360 tour** (upload equirectangular photo per room with 2:1 check, rename, set starting room, delete) and **hotspot editor** (tap the panorama to place Info / Appliance / Go-to-room hotspots, "Save view" stores the starting camera).
+- Pure-Dart `PanoramaRules`: hotspot validation, ratio check, scene ordering, and the Pannellum config builder (drops links to deleted rooms).
+- Data: `properties/{id}/panorama_scenes/{sceneId}` (hotspots stored as an array on the scene), files at `properties/{id}/panoramas/{sceneId}.jpg`; the repository keeps `hasPanorama` / `panoramaSceneCount` on the listing in sync. Deleting a room also removes links to it.
+- Rules: scenes readable by signed-in users only while the listing is active (owner/admin always); only the owner writes. Panorama counters may change on a live listing without sending it back to review. Storage: 25 MB limit.
+- New package: `webview_flutter ^4.10.0`. Pannellum is loaded from the jsDelivr CDN at runtime, so the tour needs internet. To go offline, bundle `pannellum.js/css` under `assets/pannellum/` (I did not download files without your say-so).
+- Tests: `panorama_rules_test.dart` and three emulator cases in `rules_test/rules.test.js`.
+- Not verified: the WebView JS bridge, tap-to-coordinates in edit mode, and touch behaviour on a real Android device. This is the riskiest piece of the app to run for the first time.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-5:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-6:
+- Phase 6 manual path: as landlord open a listing, **Add 360 tour**, upload a 2:1 panorama, add a second room, add an Info, an Appliance and a Go-to-room hotspot, Save view; as tenant open the active listing, **View 360 tour**, drag, tap hotspots, follow the blue arrow. Try a non-2:1 image (warning), delete a linked room (links disappear), and airplane mode (error message).
 - Phase 5 manual path: as landlord create a listing and drop the pin on the map (address fields should prefill); as tenant open Map tab, allow location, tap "My location", search "Alabang", open a pin preview; on Explore tap Near me / Search a place, change the radius, switch to Nearest first; deny location permission and confirm a clear message appears.
 - Expect compile fixes on the first `flutter analyze`.
 - Run `flutter test` (10 Dart test files) and `npm install && npm test` for the rules tests (needs Java + Firebase CLI; emulator only, no real keys).
