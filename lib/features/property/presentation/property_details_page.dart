@@ -20,6 +20,8 @@ import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
+import 'package:balaynimo/features/moderation/domain/moderation.dart';
+import 'package:balaynimo/features/moderation/presentation/report_dialog.dart';
 import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
@@ -174,7 +176,16 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                       ),
                       const SizedBox(height: 10),
                       _applyButton(p, me),
-                      const SizedBox(height: 20),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => showReportDialog(context, ref,
+                              type: ReportTarget.property, targetId: p.id, targetTitle: p.title),
+                          icon: const Icon(Icons.flag_outlined),
+                          label: const Text('Report this listing'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                     ],
                     Text('Location', style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),

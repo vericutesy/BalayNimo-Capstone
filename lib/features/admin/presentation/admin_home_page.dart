@@ -5,6 +5,7 @@ import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/admin/data/admin_repository.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
+import 'package:balaynimo/features/moderation/presentation/admin_tabs.dart';
 import 'package:balaynimo/features/property/presentation/property_details_page.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
@@ -17,7 +18,7 @@ class AdminHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 3,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('${AppStrings.appName} · ${AppStrings.admin}'),
@@ -28,13 +29,23 @@ class AdminHomePage extends ConsumerWidget {
               onPressed: () => ref.read(authRepositoryProvider).signOut(),
             ),
           ],
-          bottom: const TabBar(tabs: [
+          bottom: const TabBar(isScrollable: true, tabs: [
+            Tab(icon: Icon(Icons.dashboard_outlined), text: 'Overview'),
             Tab(icon: Icon(Icons.verified_user_outlined), text: AppStrings.userVerification),
             Tab(icon: Icon(Icons.home_work_outlined), text: AppStrings.listingsReview),
             Tab(icon: Icon(Icons.people_outline), text: AppStrings.userManagement),
+            Tab(icon: Icon(Icons.shield_outlined), text: 'Moderation'),
+            Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Payments'),
           ]),
         ),
-        body: const TabBarView(children: [_PendingTab(), _ListingsTab(), _UsersTab()]),
+        body: const TabBarView(children: [
+          AdminOverviewTab(),
+          _PendingTab(),
+          _ListingsTab(),
+          _UsersTab(),
+          AdminModerationTab(),
+          AdminPaymentsTab(),
+        ]),
       ),
     );
   }

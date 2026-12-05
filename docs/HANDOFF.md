@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 14 (untested). Update this file at the end of every phase._
+_Last updated: Phase 15 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 14 done in code: landlord analytics dashboard.** Next: Phase 15 (Admin panel).
+**Phase 15 done in code: admin panel (overview, moderation, transactions).** Next: Phase 16 (testing, deployment, capstone docs).
 
 | Phase | Status |
 |---|---|
@@ -24,6 +24,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 12 Messaging and notifications | code written, untested |
 | 13 Reviews and trust scores | code written, untested |
 | 14 Analytics dashboard | code written, untested |
+| 15 Admin panel | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -137,8 +138,20 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `test/analytics_test.dart` (income windowing across year boundaries, occupancy, overdue plus late fee, collection rate, advance coverage, expiring leases, repair stats and cost window, funnel, empty states).
 - Known gaps: income counts payments by the month they were paid (cash basis), not by rent period; there is no date-range picker or CSV export; view counters depend on the listing stats already kept by Phase 3-4; computed on the device, so a landlord with thousands of records would want server-side aggregates.
 
+### What Phase 15 added
+- **Admin app tabs (scrollable):** Overview, Verification, Listings, Users (these three existed), **Moderation**, **Payments**. Admin stays a role inside the same Android app (no web admin).
+- **Overview (`features/moderation/presentation/admin_tabs.dart`):** a "what is waiting" banner (verifications, listings, reports, fraud flags, appeals) and platform counters (users by role, suspended, active listings, active leases, paid in the last 30 days). Read with Firestore `count()` and `sum()` aggregations, pull down to refresh.
+- **Reports:** tenants can **Report this listing** (listing page) and either party can **Report a problem with this lease** (dispute). `reports/{reporterId_targetType_targetId}` so one report per person per target; reasons: scam, fake listing, harassment, inappropriate, payment dispute, other. Admins resolve or dismiss with a note; every decision writes `audit_logs`.
+- **Fraud flags (`functions/src/fraud.ts` pure + `fraudJobs.ts`):** explainable rules, never automatic bans. A listing sent for review is scored: rent far below the local median (needs 3+ comparable active listings), asking for money before viewing or outside the app, phone/email/chat apps in the description, 3+ listings in 24 h, fewer than 3 photos. Three different people reporting the same listing or user in 30 days also raises a flag. Score 40+ creates `fraud_flags/{type_id}` (70+ is "high"); a cleared flag only returns if the score rises. Admin sees the signals with points and can **Clear** or **Confirm fraud** (then reject/deactivate the listing from its page, or suspend the user in Users).
+- **Review appeals (completes Phase 13):** queue of open appeals; **Hide review** (upheld, review stops counting in trust scores) or **Keep review**. Rules only let an admin change `hidden` and the appeal outcome, never the rating or text.
+- **Payments monitor:** latest 100 transactions with filters (all/paid/pending/failed/stuck), totals, late fees and per-method totals. "Stuck" = pending checkout older than 24 h (abandoned, or webhook missed). Read-only; clients still cannot write payments.
+- Rules: `reports`, `fraud_flags`, admin-only appeal resolution on `reviews`. New index: payments (status, paidAt). Deploy indexes and functions.
+- Tests: `functions/test/fraud.test.ts`, `test/moderation_test.dart`, 6 new emulator cases (plus the tightened appeal-resolution case).
+- Known gaps: no automatic takedown, no user-facing report status or appeal for the reporter, no email/push to admins when a flag appears (they see the Overview banner), a report-based flag overwrites the signals of an earlier listing-based flag on the same target. Fraud thresholds are hand-set and should be tuned with pilot data. Needs functions deployed (Blaze) for flags; reports and the rest work without.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-14:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-15:
+- Phase 15 manual path: as tenant open a listing, **Report this listing**; as admin open Moderation and resolve it with a note (check `audit_logs`); submit a listing whose description says "reservation fee, text 0917 123 4567" with a very low rent and see a fraud flag (functions deployed); as landlord appeal a review, then as admin hide it and confirm the trust score recalculates; open Payments and Overview and compare the totals with the Firestore console. Run `cd functions && npm test`.
 - Phase 14 manual path: as a landlord with a lease, a paid rent and a repair request, open Account, Analytics: check income tiles against the Payments received list, mark a repair resolved with a cost and watch the repair tiles change, leave a month unpaid past the grace period and see it under Overdue rent. A brand-new landlord should see zeros and dashes, not errors.
 - Phase 13 manual path: with an active lease older than 30 days (set `startDate` back in the console), tenant opens the lease, **Rate your landlord**; landlord opens the lease, rates the tenant and then appeals the tenant's review; check Account, My reputation on both sides. Tenant opens the listing and sees the landlord rating card. With functions deployed, watch `users/{landlord}.trustScore` update. Run `cd functions && npm test`.
 - Phase 12 manual path: tenant opens a listing and taps **Message the landlord**, sends a message; landlord sees an unread dot in Messages and a bell notification (push on a real device with deployed functions); reply and check the unread marker clears. Apply to a listing and watch the landlord notification, approve it and watch the tenant's. Run `cd functions && npm test`.

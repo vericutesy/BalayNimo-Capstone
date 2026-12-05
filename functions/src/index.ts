@@ -258,6 +258,9 @@ export const rentReminders = onSchedule(
 // Phase 11: predictive maintenance triggers and nightly refresh
 export { onMaintenanceWrite, onPredictiveOptIn, predictiveRefresh } from "./alerts";
 
+// Phase 15: fraud signals for the admin panel
+export { onListingSubmitted, onReportCreated } from "./fraudJobs";
+
 // Phase 13: trust scores
 export { onReviewWritten, onVerificationChanged, trustRefresh } from "./trustJobs";
 

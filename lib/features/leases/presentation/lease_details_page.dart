@@ -8,6 +8,8 @@ import 'package:balaynimo/features/leases/data/leases_repository.dart';
 import 'package:balaynimo/features/leases/domain/lease.dart';
 import 'package:balaynimo/features/leases/presentation/inspections_section.dart';
 import 'package:balaynimo/features/leases/presentation/leases_page.dart';
+import 'package:balaynimo/features/moderation/domain/moderation.dart';
+import 'package:balaynimo/features/moderation/presentation/report_dialog.dart';
 import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
@@ -102,6 +104,18 @@ class _State extends ConsumerState<LeaseDetailsPage> {
             if (l.fullySigned) ...[
               const SizedBox(height: 16),
               LeaseReviewSection(lease: l, uid: me.uid, name: me.displayName),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => showReportDialog(context, ref,
+                      type: ReportTarget.dispute,
+                      targetId: l.id,
+                      targetTitle: l.propertyTitle,
+                      leaseId: l.id),
+                  icon: const Icon(Icons.flag_outlined),
+                  label: const Text('Report a problem with this lease'),
+                ),
+              ),
             ],
             if (l.status.isLive || l.status == LeaseStatus.terminated || status == LeaseStatus.expired) ...[
               const SizedBox(height: 24),

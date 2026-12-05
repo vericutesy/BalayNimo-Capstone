@@ -489,8 +489,73 @@ service cloud.firestore {
         && reviewPartiesMatch()
         && reviewEligible();
 
-      allow update: if isAdmin() || (isActive() && reviewAppealed());
+      allow update: if (isActive() && reviewAppealed()) || reviewAppealResolved();
       allow delete: if false;
+    }
+
+    // An admin settles an open appeal: upholding hides the review (it stops counting towards trust).
+    function reviewAppealResolved() {
+      return isAdmin()
+        && resource.data.appeal != null
+        && resource.data.appeal.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'appeal', 'updatedAt'])
+        && request.resource.data.appeal.keys().hasOnly(['status', 'reason', 'at', 'resolvedBy', 'resolvedAt'])
+        && request.resource.data.appeal.status in ['upheld', 'dismissed']
+        && request.resource.data.appeal.reason == resource.data.appeal.reason
+        && request.resource.data.appeal.at == resource.data.appeal.at
+        && request.resource.data.appeal.resolvedBy == request.auth.uid
+        && request.resource.data.appeal.resolvedAt == request.time
+        && request.resource.data.hidden == (request.resource.data.appeal.status == 'upheld');
+    }
+
+    // ---------- reports (user -> admin) ----------
+    // Mirrors ReportRules (lib/features/moderation/domain/moderation.dart). Id =
+    // reporterId_targetType_targetId, so one report per person per target.
+    function reportLease() {
+      return get(/databases/$(database)/documents/leases/$(request.resource.data.targetId)).data;
+    }
+    match /reports/{reportId} {
+      allow read: if signedIn() && (isAdmin() || resource.data.reporterId == request.auth.uid);
+
+      allow create: if isActive()
+        && request.resource.data.keys().hasOnly(['reporterId', 'reporterName', 'targetType', 'targetId',
+             'targetTitle', 'reason', 'details', 'status', 'leaseId', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && reportId == request.auth.uid + '_' + request.resource.data.targetType + '_' + request.resource.data.targetId
+        && request.resource.data.targetType in ['property', 'user', 'review', 'dispute']
+        && request.resource.data.reason in ['scam', 'fake_listing', 'harassment', 'inappropriate', 'payment_dispute', 'other']
+        && request.resource.data.details is string
+        && request.resource.data.details.size() <= 500
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.targetType != 'user' || request.resource.data.targetId != request.auth.uid)
+        && (request.resource.data.targetType != 'dispute'
+            || reportLease().tenantId == request.auth.uid
+            || reportLease().landlordId == request.auth.uid);
+
+      allow update: if isAdmin()
+        && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'resolution', 'resolvedBy', 'resolvedAt', 'updatedAt'])
+        && request.resource.data.status in ['resolved', 'dismissed']
+        && request.resource.data.resolution is string
+        && request.resource.data.resolution.size() <= 500
+        && request.resource.data.resolvedBy == request.auth.uid
+        && request.resource.data.resolvedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ---------- fraud flags ----------
+    // Raised by Cloud Functions from explainable signals; admins decide.
+    match /fraud_flags/{flagId} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'resolvedBy', 'resolvedAt', 'updatedAt'])
+        && request.resource.data.status in ['cleared', 'confirmed']
+        && request.resource.data.resolvedBy == request.auth.uid
+        && request.resource.data.resolvedAt == request.time;
+      allow create, delete: if false;
     }
 
     // ---------- payments ----------

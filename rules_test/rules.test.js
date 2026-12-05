@@ -656,7 +656,16 @@ test('reviews are immutable; only the reviewee may appeal, once', async () => {
   await assertSucceeds(updateDoc(asLand, { appeal, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(asLand, { appeal, updatedAt: serverTimestamp() }), 'second appeal');
   // admin resolves
-  await assertSucceeds(updateDoc(reviewDoc('admin1', 'tenant1_p1_tenant1'), { hidden: true, 'appeal.status': 'upheld', updatedAt: serverTimestamp() }));
+  const adminRef = reviewDoc('admin1', 'tenant1_p1_tenant1');
+  const resolved = (extra = {}) => ({
+    'appeal.status': 'upheld', 'appeal.resolvedBy': 'admin1', 'appeal.resolvedAt': serverTimestamp(),
+    hidden: true, updatedAt: serverTimestamp(), ...extra,
+  });
+  await assertFails(updateDoc(adminRef, resolved({ rating: 5 })), 'admin cannot rewrite the rating');
+  await assertFails(updateDoc(adminRef, resolved({ hidden: false })), 'upheld must hide');
+  await assertFails(updateDoc(reviewDoc('land1', 'tenant1_p1_tenant1'), resolved({ 'appeal.resolvedBy': 'land1' })), 'not an admin');
+  await assertSucceeds(updateDoc(adminRef, resolved()));
+  await assertFails(updateDoc(adminRef, resolved()), 'already settled');
 });
 
 test('review reads: landlord reviews are public unless hidden; tenant reviews stay private', async () => {
@@ -682,4 +691,94 @@ test('landlords cannot forge landlordTrustScore on listings', async () => {
   });
   await assertFails(updateDoc(doc(as('land1').firestore(), 'properties/pz'),
     { landlordTrustScore: 100, updatedAt: serverTimestamp() }));
+});
+
+
+// ---------- Phase 15: reports, fraud flags ----------
+const newReport = (reporter, targetType, targetId, extra = {}) => ({
+  reporterId: reporter,
+  reporterName: reporter,
+  targetType,
+  targetId,
+  targetTitle: 'Something',
+  reason: 'scam',
+  details: 'They asked for a deposit before viewing.',
+  status: 'open',
+  createdAt: serverTimestamp(),
+  ...extra,
+});
+const reportDoc = (uid, id) => doc(as(uid).firestore(), `reports/${id}`);
+
+test('users file one report per target as themselves; no self-reports or odd fields', async () => {
+  await assertSucceeds(setDoc(reportDoc('tenant1', 'tenant1_property_p1'), newReport('tenant1', 'property', 'p1')));
+  await assertFails(setDoc(reportDoc('tenant1', 'tenant1_property_p1'), newReport('tenant1', 'property', 'p1')), 'repeat');
+  await assertFails(setDoc(reportDoc('tenant1', 'land1_property_p1'), newReport('land1', 'property', 'p1')), 'as someone else');
+  await assertFails(setDoc(reportDoc('tenant1', 'tenant1_user_tenant1'), newReport('tenant1', 'user', 'tenant1')), 'self');
+  await assertFails(setDoc(reportDoc('tenant1', 'tenant1_user_land1'), newReport('tenant1', 'user', 'land1', { reason: 'nope' })));
+  await assertFails(setDoc(reportDoc('tenant1', 'tenant1_user_land1'), newReport('tenant1', 'user', 'land1', { status: 'resolved' })));
+  await assertFails(setDoc(reportDoc('tenant1', 'tenant1_user_land1'), newReport('tenant1', 'user', 'land1', { details: 'x'.repeat(501) })));
+  await assertFails(setDoc(reportDoc('tenant1', 'tenant1_user_land1'), newReport('tenant1', 'user', 'land1', { adminNote: 'x' })));
+  await assertSucceeds(setDoc(reportDoc('tenant1', 'tenant1_user_land1'), newReport('tenant1', 'user', 'land1')));
+});
+
+test('only parties of a lease can open a dispute about it', async () => {
+  await seedReviewLease();
+  await assertSucceeds(setDoc(reportDoc('tenant1', 'tenant1_dispute_tenant1_p1'),
+    newReport('tenant1', 'dispute', 'tenant1_p1', { reason: 'payment_dispute', leaseId: 'tenant1_p1' })));
+  await assertFails(setDoc(reportDoc('land2', 'land2_dispute_tenant1_p1'),
+    newReport('land2', 'dispute', 'tenant1_p1', { reason: 'payment_dispute' })));
+});
+
+test('reports: reporter and admin read; only admin resolves, once, with their own id', async () => {
+  await assertSucceeds(setDoc(reportDoc('tenant1', 'tenant1_property_p1'), newReport('tenant1', 'property', 'p1')));
+  await assertSucceeds(getDoc(reportDoc('tenant1', 'tenant1_property_p1')));
+  await assertSucceeds(getDoc(reportDoc('admin1', 'tenant1_property_p1')));
+  await assertFails(getDoc(reportDoc('land1', 'tenant1_property_p1')));
+  const resolve = (extra = {}) => ({
+    status: 'resolved', resolution: 'Listing removed', resolvedBy: 'admin1',
+    resolvedAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra,
+  });
+  await assertFails(updateDoc(reportDoc('tenant1', 'tenant1_property_p1'), resolve({ resolvedBy: 'tenant1' })));
+  await assertFails(updateDoc(reportDoc('admin1', 'tenant1_property_p1'), resolve({ resolvedBy: 'someone' })));
+  await assertFails(updateDoc(reportDoc('admin1', 'tenant1_property_p1'), resolve({ reason: 'other' })));
+  await assertSucceeds(updateDoc(reportDoc('admin1', 'tenant1_property_p1'), resolve()));
+  await assertFails(updateDoc(reportDoc('admin1', 'tenant1_property_p1'), resolve()), 'already settled');
+});
+
+test('open reports list is admin-only', async () => {
+  const q = (uid) => getDocs(query(collection(as(uid).firestore(), 'reports'), where('status', '==', 'open')));
+  await assertSucceeds(q('admin1'));
+  await assertFails(q('tenant1'));
+  await assertSucceeds(getDocs(query(collection(as('tenant1').firestore(), 'reports'), where('reporterId', '==', 'tenant1'))));
+});
+
+test('fraud flags: admin reads and decides; nobody creates them from the client', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'fraud_flags/property_p1'), {
+      targetType: 'property', targetId: 'p1', title: 'Cheap', score: 75, level: 'high',
+      signals: [], status: 'open',
+    });
+  });
+  const f = (uid) => doc(as(uid).firestore(), 'fraud_flags/property_p1');
+  await assertSucceeds(getDoc(f('admin1')));
+  await assertFails(getDoc(f('land1')));
+  await assertFails(setDoc(doc(as('admin1').firestore(), 'fraud_flags/property_p2'), { status: 'open' }));
+  const decide = (extra = {}) => ({
+    status: 'confirmed', resolvedBy: 'admin1', resolvedAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra,
+  });
+  await assertFails(updateDoc(f('land1'), decide({ resolvedBy: 'land1' })));
+  await assertFails(updateDoc(f('admin1'), decide({ score: 0 })), 'cannot edit the score');
+  await assertFails(updateDoc(f('admin1'), decide({ status: 'open' })));
+  await assertSucceeds(updateDoc(f('admin1'), decide()));
+});
+
+test('admin can read every payment; others only their own', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'payments/x1'), {
+      tenantId: 'tenant1', landlordId: 'land1', status: 'paid', amountCentavos: 1000, createdAt: new Date(),
+    });
+  });
+  await assertSucceeds(getDoc(doc(as('admin1').firestore(), 'payments/x1')));
+  await assertSucceeds(getDocs(collection(as('admin1').firestore(), 'payments')));
+  await assertFails(getDocs(collection(as('land2').firestore(), 'payments')));
 });
