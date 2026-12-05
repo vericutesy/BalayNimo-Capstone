@@ -1,4 +1,4 @@
-name: balaynimo
+﻿name: balaynimo
 description: BalayNimo - mobile house rental finder and landlord-tenant management system with 3D panoramic viewing.
 publish_to: "none"
 version: 0.2.0+1
@@ -12,7 +12,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_riverpod: any
+  # Pinned to 2.x: the code uses AsyncValue.valueOrNull / StateProvider, which
+  # Riverpod 3 removed or moved. Migrate deliberately later, not by accident.
+  flutter_riverpod: ^2.6.1
   go_router: any
   firebase_core: any
   firebase_auth: any
@@ -28,3 +30,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
+import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
@@ -61,7 +63,10 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
     final repo = ref.read(propertyRepositoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.listingDetails)),
+      appBar: AppBar(
+        title: const Text(AppStrings.listingDetails),
+        actions: _tenantActions(async.valueOrNull, me),
+      ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text(AppStrings.genericError)),
@@ -159,6 +164,33 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
         },
       ),
     );
+  }
+
+  /// Heart + compare buttons for tenants viewing an active listing.
+  List<Widget> _tenantActions(Property? p, AppUser? me) {
+    if (p == null || me == null || me.role != UserRole.tenant) return const [];
+    if (p.status != PropertyStatus.active) return const [];
+    final isFav = ref.watch(favoriteIdsProvider).contains(p.id);
+    final inCompare = ref.watch(compareProvider).contains(p.id);
+    return [
+      IconButton(
+        tooltip: inCompare ? 'Remove from compare' : 'Add to compare',
+        icon: Icon(inCompare ? Icons.check_circle : Icons.compare_arrows,
+            color: inCompare ? Colors.green : null),
+        onPressed: () {
+          final ok = ref.read(compareProvider.notifier).toggle(p.id);
+          if (!ok) showMessage(context, 'You can compare up to 3 homes.', error: true);
+        },
+      ),
+      IconButton(
+        tooltip: isFav ? 'Remove from saved' : 'Save',
+        icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
+            color: isFav ? Colors.red : null),
+        onPressed: () => _run(() => ref
+            .read(favoritesRepositoryProvider)
+            .toggle(me.uid, p, isFavorite: isFav)),
+      ),
+    ];
   }
 
   List<Widget> _ownerActions(Property p, PropertyRepository repo) {
@@ -333,4 +365,5 @@ class _GalleryState extends State<_Gallery> {
     );
   }
 }
+
 

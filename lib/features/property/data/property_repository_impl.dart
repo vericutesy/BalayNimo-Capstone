@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -138,6 +138,14 @@ class PropertyRepositoryImpl implements PropertyRepository {
           );
 
   @override
+  Stream<List<Property>> watchActiveListings({int limit = 200}) => _col
+      .where('status', isEqualTo: PropertyStatus.active.key)
+      .orderBy('createdAt', descending: true)
+      .limit(limit)
+      .snapshots()
+      .map((s) => s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
+
+  @override
   Stream<List<Property>> watchPendingReview() => _col
       .where('status', isEqualTo: PropertyStatus.pendingReview.key)
       .orderBy('updatedAt')
@@ -173,3 +181,4 @@ class PropertyRepositoryImpl implements PropertyRepository {
     }
   }
 }
+

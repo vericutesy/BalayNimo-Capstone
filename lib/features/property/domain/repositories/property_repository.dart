@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 
@@ -28,6 +28,10 @@ abstract class PropertyRepository {
   Stream<List<Property>> watchMyListings(String landlordId);
   Stream<Property?> watchProperty(String propertyId);
 
+  /// Active listings for tenant discovery (newest first, capped by [limit]).
+  /// Filtering happens client-side; Phase 5 adds geohash-based narrowing.
+  Stream<List<Property>> watchActiveListings({int limit = 200});
+
   // Admin
   Stream<List<Property>> watchPendingReview();
   Future<void> review({
@@ -37,3 +41,4 @@ abstract class PropertyRepository {
     String? reason,
   });
 }
+

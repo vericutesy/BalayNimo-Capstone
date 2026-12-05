@@ -5,13 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
+import 'package:balaynimo/features/home/presentation/tenant_shell.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
-/// Account hub for tenants and landlords. Later phases add the discovery,
+/// Account hub (profile, verification, listings entry, logout). Later phases add the discovery,
 /// listings, applications and other role features alongside these entries.
-class RoleHomePage extends ConsumerWidget {
-  const RoleHomePage({super.key});
+class AccountScaffold extends ConsumerWidget {
+  const AccountScaffold({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,3 +117,19 @@ class BlockedPage extends ConsumerWidget {
   }
 }
 
+
+/// `/home`: tenants get the bottom-nav shell, landlords the account hub.
+class RoleHomePage extends ConsumerWidget {
+  const RoleHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider).valueOrNull;
+    if (user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    return user.role == UserRole.tenant
+        ? const TenantShell(account: AccountScaffold())
+        : const AccountScaffold();
+  }
+}

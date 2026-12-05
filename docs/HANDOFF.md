@@ -6,13 +6,14 @@ _Last updated: Phase 3 (untested). Update this file at the end of every phase._
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 3 done in code: Property module (landlord listings, photos, admin review).** Next: Phase 4 (Search & filtering, favorites, comparison).
+**Phase 4 done in code: Search & filtering, favorites, comparison.** Next: Phase 5 (Maps & geolocation).
 
 | Phase | Status |
 |---|---|
 | 1 Design | done (`docs/PHASE1_ARCHITECTURE.md`) |
 | 2 Auth, roles, profile, KYC, admin user review | code written, untested |
 | 3 Property module | code written, untested |
+| 4 Search, favorites, comparison | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -23,12 +24,22 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `test/{geohash,formatters,property_rules,property_mapper}_test.dart`, `rules_test/rules.test.js` (emulator).
 - Known gap: location is typed as latitude/longitude; the map pin picker comes in Phase 5. Panorama fields exist but are filled in Phase 6. Landlord name/verified flags on a listing are copied at creation and not refreshed.
 
+### What Phase 4 added
+- `features/search/**`: `PropertyFilter` + `PropertySearch` (pure Dart, client-side filtering/sorting of active listings: text, budget, type, bedrooms, occupants, lease length, move-in date, pets, smoking, furnishing, amenities, verified-only, 360-only; sort by newest/price), Explore page with search bar, filter sheet and result cards.
+- `features/favorites/**`: save/unsave (`favorites/{uid}_{propertyId}` with a small property snapshot), Saved tab.
+- `features/comparison/**`: pick up to 3 listings, side-by-side table (best price/area highlighted, rough move-in cost).
+- Tenant home is now a bottom-nav shell (Explore / Saved / Account). New routes `/property/:id` and `/compare`. Heart and compare buttons also appear on the details page.
+- `pubspec.yaml`: **flutter_riverpod pinned to ^2.6.1** (Riverpod 3 removed `valueOrNull`/`StateProvider` used by this code).
+- Rules: `favorites` (tenants only, deterministic id, own data only). New indexes: `properties(status, createdAt desc)` and `favorites(userId, createdAt desc)`; deploy them or Explore/Saved will error.
+- Tests: `property_search_test.dart`, `compare_favorites_test.dart`, plus favorites cases in `rules_test/rules.test.js`.
+- Known gaps / decisions: filtering happens on the newest 200 active listings on the device (fine for demo scale; Phase 5 adds geohash narrowing and distance sort). Compare selection lives in memory, not Firestore, so it resets on restart. `stats.favorites` is not incremented yet (needs a Cloud Function). Phase 4 screens use inline English strings instead of `AppStrings`; move them there before any Filipino translation.
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2 and 3:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-4:
 - Expect compile fixes on the first `flutter analyze`.
 - Run `flutter test` (7 Dart test files) and `npm install && npm test` for the rules tests (needs Java + Firebase CLI; emulator only, no real keys).
 - Manual path: landlord registers → verifies (admin approves) → creates listing with 3+ photos → submits → admin approves in Listings tab → listing shows Verified/Active; reject path shows the reason; editing an active listing returns it to review; delete works only for drafts.
 - Deploy new indexes (`firebase deploy --only firestore:indexes`) or the My Listings and admin queues will fail with an index-required error.
+- Phase 4 manual path: approve a few listings, then as a tenant search by text, open filters, sort, heart a listing (appears in Saved, survives restart), add 2-3 to Compare and open the table, try adding a 4th (blocked), open a listing from Saved.
 - Phase 2 items: register, login, role routing, ID upload, admin approve/reject, suspend.
 
 ## Set up on a new machine
@@ -77,5 +88,6 @@ Yes for a private repo, and low risk even if leaked. They contain the Firebase p
 
 ## Workflow rule
 After each phase: commit as `Phase N: <summary> (untested)` and update this file.
+
 
 

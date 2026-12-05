@@ -168,3 +168,23 @@ test('KYC files are private to owner and admin', async () => {
   await assertFails(getBytes(ref(as('land1').storage(), 'kyc/tenant1/government_id.jpg')));
   await assertSucceeds(getBytes(ref(as('admin1').storage(), 'kyc/tenant1/government_id.jpg')));
 });
+
+// ---------------- favorites ----------------
+test('tenants manage only their own favorites with the deterministic id', async () => {
+  const db = as('tenant1').firestore();
+  const fav = (uid, pid) => ({ userId: uid, propertyId: pid, propertySnapshot: { title: 'x' }, createdAt: serverTimestamp() });
+  await assertSucceeds(setDoc(doc(db, 'favorites/tenant1_p1'), fav('tenant1', 'p1')));
+  await assertFails(setDoc(doc(db, 'favorites/random-id'), fav('tenant1', 'p2')));        // wrong id
+  await assertFails(setDoc(doc(db, 'favorites/tenant1_p3'), fav('someone-else', 'p3')));   // wrong owner
+  await assertFails(setDoc(doc(db, 'favorites/tenant1_p4'), { ...fav('tenant1', 'p4'), extra: 1 })); // extra field
+  await assertSucceeds(getDoc(doc(db, 'favorites/tenant1_p1')));
+  await assertSucceeds(getDocs(query(collection(db, 'favorites'), where('userId', '==', 'tenant1'))));
+  await assertFails(getDoc(doc(as('land1').firestore(), 'favorites/tenant1_p1')));
+  await assertFails(deleteDoc(doc(as('land1').firestore(), 'favorites/tenant1_p1')));
+  await assertSucceeds(deleteDoc(doc(db, 'favorites/tenant1_p1')));
+});
+
+test('landlords cannot create favorites', async () => {
+  await assertFails(setDoc(doc(as('land1').firestore(), 'favorites/land1_p1'),
+    { userId: 'land1', propertyId: 'p1', propertySnapshot: {}, createdAt: serverTimestamp() }));
+});
