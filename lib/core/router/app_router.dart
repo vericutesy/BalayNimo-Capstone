@@ -12,6 +12,9 @@ import 'package:balaynimo/features/comparison/presentation/compare_page.dart';
 import 'package:balaynimo/features/auth/presentation/register_page.dart';
 import 'package:balaynimo/features/home/presentation/role_home_page.dart';
 import 'package:balaynimo/features/matching/presentation/preferences_page.dart';
+import 'package:balaynimo/features/messaging/presentation/chat_page.dart';
+import 'package:balaynimo/features/messaging/presentation/conversations_page.dart';
+import 'package:balaynimo/features/notifications/presentation/notifications_page.dart';
 import 'package:balaynimo/features/predictive/presentation/insights_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_details_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_page.dart';
@@ -42,6 +45,9 @@ abstract class Routes {
   static const payments = '/payments';
   static const maintenance = '/maintenance';
   static const insights = '/insights';
+  static const messages = '/messages';
+  static const chat = '/chat';
+  static const notifications = '/notifications';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -124,6 +130,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: Routes.payments, builder: (_, __) => const PaymentHistoryPage()),
       GoRoute(path: Routes.insights, builder: (_, __) => const InsightsPage()),
+      GoRoute(path: Routes.messages, builder: (_, __) => const ConversationsPage()),
+      GoRoute(
+        path: '${Routes.chat}/:id',
+        builder: (_, s) => ChatPage(conversationId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+          path: Routes.notifications,
+          builder: (_, __) => const NotificationsPage()),
       GoRoute(
         path: Routes.maintenance,
         builder: (_, __) => const MaintenancePage(),

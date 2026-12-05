@@ -9,6 +9,7 @@ import 'package:balaynimo/features/applications/data/applications_repository.dar
 import 'package:balaynimo/features/applications/domain/application.dart';
 import 'package:balaynimo/features/applications/presentation/applications_page.dart';
 import 'package:balaynimo/features/leases/presentation/create_lease_page.dart';
+import 'package:balaynimo/features/messaging/presentation/chat_page.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
@@ -110,7 +111,25 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
             ],
             const SizedBox(height: 16),
             _visitSection(a, isLandlord: isLandlord, isTenant: isTenant, repo: repo),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            if (isTenant || isLandlord)
+              OutlinedButton.icon(
+                onPressed: () => openChat(
+                  context,
+                  ref,
+                  tenantId: a.tenantId,
+                  tenantName: a.tenantName,
+                  landlordId: a.landlordId,
+                  landlordName: isLandlord
+                      ? me.displayName
+                      : (a.landlordName.isEmpty ? 'Landlord' : a.landlordName),
+                  propertyId: a.propertyId,
+                  propertyTitle: a.propertyTitle,
+                ),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(isLandlord ? 'Message the applicant' : 'Message the landlord'),
+              ),
+            const SizedBox(height: 16),
             if (isTenant) ..._tenantActions(a, repo),
             if (isLandlord) ..._landlordActions(a, repo, me),
           ]);

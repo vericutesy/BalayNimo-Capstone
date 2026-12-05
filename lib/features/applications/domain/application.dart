@@ -72,6 +72,7 @@ class RentalApplication {
     required this.moveInDate,
     required this.leaseMonths,
     required this.occupants,
+    this.landlordName = '',
     this.message = '',
     this.status = ApplicationStatus.submitted,
     this.rejectReason,
@@ -88,6 +89,7 @@ class RentalApplication {
   final String propertyId;
   final String propertyTitle;
   final String landlordId;
+  final String landlordName;
   final String tenantId;
   final String tenantName;
   final int rentCentavos;

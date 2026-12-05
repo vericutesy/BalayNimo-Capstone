@@ -89,6 +89,7 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
       propertyId: p.id,
       propertyTitle: p.title,
       landlordId: p.landlordId,
+      landlordName: p.landlordName,
       tenantId: me.uid,
       tenantName: me.displayName,
       rentCentavos: p.priceCentavos,

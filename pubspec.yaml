@@ -32,6 +32,8 @@ dependencies:
   # Payments (Phase 9): callable Cloud Function + open the PayMongo checkout link.
   cloud_functions: any
   url_launcher: any
+  # Push notifications (Phase 12).
+  firebase_messaging: any
 
 dev_dependencies:
   flutter_test:

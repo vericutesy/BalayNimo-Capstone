@@ -6,6 +6,9 @@ import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
 import 'package:balaynimo/features/home/presentation/tenant_shell.dart';
+import 'package:balaynimo/features/messaging/data/messaging_repository.dart';
+import 'package:balaynimo/features/notifications/data/notifications_repository.dart';
+import 'package:balaynimo/features/notifications/data/push_service.dart';
 import 'package:balaynimo/features/predictive/data/alerts_repository.dart';
 import 'package:balaynimo/features/predictive/domain/maintenance_alert.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
@@ -27,6 +30,24 @@ class AccountScaffold extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isLandlord ? 'Landlord dashboard' : 'Find a home'),
         actions: [
+          IconButton(
+            tooltip: 'Messages',
+            icon: Badge(
+              isLabelVisible: ref.watch(unreadConversationsProvider) > 0,
+              label: Text('${ref.watch(unreadConversationsProvider)}'),
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            onPressed: () => context.push('/messages'),
+          ),
+          IconButton(
+            tooltip: 'Notifications',
+            icon: Badge(
+              isLabelVisible: ref.watch(unreadNotificationsProvider) > 0,
+              label: Text('${ref.watch(unreadNotificationsProvider)}'),
+              child: const Icon(Icons.notifications_none),
+            ),
+            onPressed: () => context.push('/notifications'),
+          ),
           IconButton(
             tooltip: AppStrings.logout,
             icon: const Icon(Icons.logout),
@@ -203,6 +224,7 @@ class RoleHomePage extends ConsumerWidget {
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    ref.watch(pushSetupProvider); // registers this device for push notifications
     return user.role == UserRole.tenant
         ? const TenantShell(account: AccountScaffold())
         : const AccountScaffold();

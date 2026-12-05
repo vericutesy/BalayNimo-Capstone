@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 11 (untested). Update this file at the end of every phase._
+_Last updated: Phase 12 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 11 done in code: predictive maintenance.** Next: Phase 12 (Messaging and notifications).
+**Phase 12 done in code: messaging, notifications, FCM push.** Next: Phase 13 (Reviews and trust scores).
 
 | Phase | Status |
 |---|---|
@@ -21,6 +21,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 9 Payments | code written, untested |
 | 10 Maintenance | code written, untested |
 | 11 Predictive maintenance | code written, untested |
+| 12 Messaging and notifications | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -107,8 +108,20 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `functions/test/predictive.test.ts` (scoring cases, caps, lapsed pattern, alert decisions), `test/maintenance_alert_test.dart`, 2 emulator cases.
 - Known gaps: no property age, appliance age or season in the model (the data is not collected yet). Thresholds are hand-set; with real data from the pilot they should be reviewed. Evaluation for the thesis can replay historical requests through `assess()`. Needs Cloud Functions deployed (Blaze).
 
+### What Phase 12 added
+- **Chat (`features/messaging/**`):** one thread per tenant per listing (`conversations/{tenantId_propertyId}`, messages in a subcollection). Tenants start it with **Message the landlord** on a listing; landlords can reply to anyone who applied (**Message the applicant**). Inbox with unread dots, chat screen with read markers (`lastRead.{uid}`, no counters to keep in sync). Messages cannot be edited or deleted; 1000 character limit.
+- **Notifications (`features/notifications/**`):** bell with unread badge and a notifications list (tap opens the right screen, swipe to delete, mark all read) in the Account app bar for both roles, plus a **Messages** icon with an unread badge.
+- **Cloud Functions (`functions/src/triggers.ts` + pure builders in `notifications.ts`):** notifications are created server-side when: an application is submitted / approved / rejected / withdrawn, a visit is proposed / confirmed / declined, a lease is created / signed / activated, a renewal or termination is requested and answered, a maintenance request is opened / progresses / is confirmed / reopened / commented on, a listing is approved or rejected, a chat message arrives (one rolling notification per thread). Ids are deterministic so trigger retries do not duplicate. `onNotificationWritten` sends the **FCM push** to the user's registered devices and removes dead tokens.
+- **Push registration:** after login the app asks for permission and stores the token in `users/{uid}/fcm_tokens/{token}`; tapping a push opens `data.route`. Push is best-effort; the in-app list always works.
+- Rules: `conversations` (participants only; tenant starts about an active listing, landlord only toward an applicant; updates limited to the last-message summary and your own read marker), `messages` (participants, sender = you, no edits), `users/{uid}/fcm_tokens` (owner). New indexes: conversations (participants + lastMessageAt desc), notifications (userId + createdAt desc).
+- Application documents now also store `landlordName` (used for chat titles). Older applications fall back to "Landlord".
+- Tests: `functions/test/notifications.test.ts`, `test/messaging_notifications_test.dart`, 5 emulator cases.
+- New package: `firebase_messaging`. **Android setup:** add `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>` to the manifest (Android 13+); FCM needs `google-services.json` as for the rest of Firebase. Deploy functions for push and server-made notifications (Blaze).
+- Known gaps: no typing indicators, attachments or message search. Foreground pushes are not shown as banners (the bell updates live instead). Notifications are English only (centralised in `notifications.ts` for later translation). Notification preferences/mute are not implemented.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-11:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-12:
+- Phase 12 manual path: tenant opens a listing and taps **Message the landlord**, sends a message; landlord sees an unread dot in Messages and a bell notification (push on a real device with deployed functions); reply and check the unread marker clears. Apply to a listing and watch the landlord notification, approve it and watch the tenant's. Run `cd functions && npm test`.
 - Phase 11 manual path: as landlord turn on **Maintenance insights**; have a tenant file 3 plumbing requests on one property (resolve two quickly) and watch an alert appear with reasons within seconds (deployed functions required); dismiss it, file another and see it return only if the risk rose enough. Run `cd functions && npm test`.
 - Phase 10 manual path: tenant with an active lease: Account, Maintenance, Report an issue with a photo; landlord: Acknowledge, Schedule a visit, Start work, Mark as resolved with cost; post a comment from each side; tenant confirms (or reopens). Try cancelling after work started (button gone) and reporting without an active lease (blocked).
 - Phase 9 manual path (needs the setup above): with an active lease, tenant opens Lease then **Payments and receipts**, taps Pay on the deposit, completes the PayMongo **test** checkout (GCash/Maya test flow), returns: the row flips to Paid with a receipt; landlord sees it in Payments received; try paying the same item again (blocked), a month inside the lease, and watch a past-due month show Overdue with the late fee. Run `cd functions && npm test` for the pure logic.

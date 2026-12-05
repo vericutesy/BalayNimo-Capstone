@@ -511,3 +511,72 @@ test('alerts: landlord reads own, can only change status, cannot create or edit 
   await assertFails(setDoc(doc(as('land1').firestore(), 'maintenance_alerts/new'), { landlordId: 'land1', status: 'active' }));
   await assertFails(deleteDoc(a('land1')));
 });
+
+// ---------------- chat, push tokens (Phase 12) ----------------
+const seedChatWorld = async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'properties/p1'), draftProperty('land1', { status: 'active', verificationStatus: 'verified' }));
+    await setDoc(doc(db, 'properties/p2'), draftProperty('land1', { status: 'draft' }));
+  });
+};
+const newConv = (tenantId, propertyId, extra = {}) => ({
+  tenantId, landlordId: 'land1', participants: [tenantId, 'land1'], propertyId, propertyTitle: 'Cozy',
+  names: { [tenantId]: 'T', land1: 'L' }, lastMessage: '', lastRead: {}, createdAt: serverTimestamp(), ...extra,
+});
+
+test('tenant can start a chat about an active listing, only as themselves', async () => {
+  await seedChatWorld();
+  const db = as('tenant1').firestore();
+  await assertSucceeds(setDoc(doc(db, 'conversations/tenant1_p1'), newConv('tenant1', 'p1')));
+  await assertFails(setDoc(doc(db, 'conversations/tenant1_p2'), newConv('tenant1', 'p2'))); // draft listing
+  await assertFails(setDoc(doc(db, 'conversations/other_p1'), newConv('tenant1', 'p1'))); // wrong id
+  await assertFails(setDoc(doc(db, 'conversations/tenant1_p1'), newConv('tenant1', 'p1', { landlordId: 'land2', participants: ['tenant1', 'land2'] })));
+});
+
+test('landlord can only start a chat with someone who applied', async () => {
+  await seedChatWorld();
+  const l = as('land1').firestore();
+  await assertFails(setDoc(doc(l, 'conversations/tenant1_p1'), newConv('tenant1', 'p1')));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'applications/tenant1_p1'), { landlordId: 'land1', tenantId: 'tenant1', status: 'submitted' });
+  });
+  await assertSucceeds(setDoc(doc(l, 'conversations/tenant1_p1'), newConv('tenant1', 'p1')));
+});
+
+test('messages: participants read and send as themselves; outsiders cannot; no edits', async () => {
+  await seedChatWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'conversations/tenant1_p1'), newConv('tenant1', 'p1'));
+  });
+  const m = (uid, id) => doc(as(uid).firestore(), `conversations/tenant1_p1/messages/${id}`);
+  await assertSucceeds(setDoc(m('tenant1', 'a'), { senderId: 'tenant1', text: 'Hi', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(m('tenant1', 'b'), { senderId: 'land1', text: 'spoof', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(m('land2', 'c'), { senderId: 'land2', text: 'intruder', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(m('tenant1', 'd'), { senderId: 'tenant1', text: '', createdAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(m('land1', 'a')));
+  await assertFails(getDoc(m('land2', 'a')));
+  await assertFails(updateDoc(m('tenant1', 'a'), { text: 'edited' }));
+  await assertFails(deleteDoc(m('tenant1', 'a')));
+});
+
+test('conversation update: summary and only my own read marker', async () => {
+  await seedChatWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'conversations/tenant1_p1'), newConv('tenant1', 'p1'));
+  });
+  const c = (uid) => doc(as(uid).firestore(), 'conversations/tenant1_p1');
+  await assertSucceeds(updateDoc(c('tenant1'), { lastMessage: 'Hi', lastMessageAt: serverTimestamp(), lastSenderId: 'tenant1', 'lastRead.tenant1': serverTimestamp() }));
+  await assertFails(updateDoc(c('tenant1'), { 'lastRead.land1': serverTimestamp() })); // someone else's marker
+  await assertFails(updateDoc(c('tenant1'), { participants: ['tenant1', 'land2'] }));
+  await assertFails(updateDoc(c('land2'), { lastMessage: 'x' }));
+  await assertFails(getDoc(c('land2')));
+});
+
+test('users manage only their own push tokens', async () => {
+  const mine = doc(as('tenant1').firestore(), 'users/tenant1/fcm_tokens/tok1');
+  await assertSucceeds(setDoc(mine, { platform: 'android', updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(mine));
+  await assertFails(setDoc(doc(as('land1').firestore(), 'users/tenant1/fcm_tokens/tok2'), { platform: 'android' }));
+  await assertFails(getDoc(doc(as('land1').firestore(), 'users/tenant1/fcm_tokens/tok1')));
+});

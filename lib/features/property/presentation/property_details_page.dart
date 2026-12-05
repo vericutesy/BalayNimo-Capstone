@@ -12,6 +12,7 @@ import 'package:balaynimo/features/comparison/presentation/compare_providers.dar
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/features/map/presentation/map_widgets.dart';
 import 'package:balaynimo/features/matching/presentation/match_card.dart';
+import 'package:balaynimo/features/messaging/presentation/chat_page.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_manager_page.dart';
 import 'package:balaynimo/features/payments/presentation/move_in_cost_card.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_viewer_page.dart';
@@ -154,6 +155,21 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                       const SizedBox(height: 12),
                       MoveInCostCard(property: p),
                       const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => openChat(
+                          context,
+                          ref,
+                          tenantId: me.uid,
+                          tenantName: me.displayName,
+                          landlordId: p.landlordId,
+                          landlordName: p.landlordName,
+                          propertyId: p.id,
+                          propertyTitle: p.title,
+                        ),
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: const Text('Message the landlord'),
+                      ),
+                      const SizedBox(height: 10),
                       _applyButton(p, me),
                       const SizedBox(height: 20),
                     ],

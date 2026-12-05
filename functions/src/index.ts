@@ -257,3 +257,14 @@ export const rentReminders = onSchedule(
 
 // Phase 11: predictive maintenance triggers and nightly refresh
 export { onMaintenanceWrite, onPredictiveOptIn, predictiveRefresh } from "./alerts";
+
+// Phase 12: change notifications, chat message notifications and FCM push
+export {
+  onApplicationWritten,
+  onLeaseWritten,
+  onMaintenanceStatus,
+  onMaintenanceComment,
+  onPropertyReviewed,
+  onMessageCreated,
+  onNotificationWritten,
+} from "./triggers";
