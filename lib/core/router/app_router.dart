@@ -12,6 +12,7 @@ import 'package:balaynimo/features/comparison/presentation/compare_page.dart';
 import 'package:balaynimo/features/auth/presentation/register_page.dart';
 import 'package:balaynimo/features/home/presentation/role_home_page.dart';
 import 'package:balaynimo/features/matching/presentation/preferences_page.dart';
+import 'package:balaynimo/features/predictive/presentation/insights_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_details_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_page.dart';
 import 'package:balaynimo/features/payments/presentation/payments_page.dart';
@@ -40,6 +41,7 @@ abstract class Routes {
   static const leases = '/leases';
   static const payments = '/payments';
   static const maintenance = '/maintenance';
+  static const insights = '/insights';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -73,7 +75,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     // Role guard: only admins reach /admin; admins have no tenant/landlord home.
     if (loc.startsWith(Routes.admin) && user.role != UserRole.admin) return landing;
     // Landlord-only area (tenants browse listings through their own routes).
-    if (loc.startsWith(Routes.listings) && user.role == UserRole.tenant) return landing;
+    if ((loc.startsWith(Routes.listings) || loc == Routes.insights) &&
+        user.role == UserRole.tenant) {
+      return landing;
+    }
     if (loc == Routes.home && user.role == UserRole.admin) return Routes.admin;
     return null;
   }
@@ -118,6 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
           path: Routes.payments, builder: (_, __) => const PaymentHistoryPage()),
+      GoRoute(path: Routes.insights, builder: (_, __) => const InsightsPage()),
       GoRoute(
         path: Routes.maintenance,
         builder: (_, __) => const MaintenancePage(),

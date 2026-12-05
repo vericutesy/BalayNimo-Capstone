@@ -254,3 +254,6 @@ export const rentReminders = onSchedule(
     }
   },
 );
+
+// Phase 11: predictive maintenance triggers and nightly refresh
+export { onMaintenanceWrite, onPredictiveOptIn, predictiveRefresh } from "./alerts";

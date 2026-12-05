@@ -64,6 +64,7 @@ class AppUser {
     this.emergencyContact = const EmergencyContact(),
     this.tenantPreferences = const TenantPreferences(),
     this.trustScore,
+    this.predictiveMaintenance = false,
     this.createdAt,
   });
 
@@ -84,6 +85,9 @@ class AppUser {
 
   /// 0..100, written by Cloud Functions (Phase 13); null until computed.
   final double? trustScore;
+
+  /// Landlord opt-in for predictive maintenance alerts (`settings.predictiveMaintenance`).
+  final bool predictiveMaintenance;
   final DateTime? createdAt;
 
   bool get isVerified => verificationStatus == VerificationStatus.verified;
@@ -109,6 +113,8 @@ class AppUser {
       tenantPreferences: TenantPreferences.fromMap(
           (d['tenantProfile'] as Map?)?.cast<String, dynamic>()),
       trustScore: (d['trustScore'] as num?)?.toDouble(),
+      predictiveMaintenance:
+          (d['settings'] as Map?)?['predictiveMaintenance'] == true,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }

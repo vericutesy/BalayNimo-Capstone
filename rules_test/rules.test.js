@@ -488,3 +488,26 @@ test('maintenance thread: only the two parties read and post, as themselves', as
   await assertFails(getDoc(u('land2', 'u1')));
   await assertFails(updateDoc(u('land1', 'u1'), { text: 'edited' }));
 });
+
+// ---------------- predictive maintenance (Phase 11) ----------------
+test('landlord can opt in to predictive maintenance but not forge a trust score', async () => {
+  const db = as('land1').firestore();
+  await assertSucceeds(updateDoc(doc(db, 'users/land1'), { 'settings.predictiveMaintenance': true, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/land1'), { trustScore: 100, updatedAt: serverTimestamp() }));
+});
+
+test('alerts: landlord reads own, can only change status, cannot create or edit the score', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'maintenance_alerts/p1_plumbing'),
+      { landlordId: 'land1', propertyId: 'p1', category: 'plumbing', riskScore: 80, status: 'active' });
+  });
+  const a = (uid) => doc(as(uid).firestore(), 'maintenance_alerts/p1_plumbing');
+  await assertSucceeds(getDoc(a('land1')));
+  await assertFails(getDoc(a('tenant1')));
+  await assertSucceeds(updateDoc(a('land1'), { status: 'dismissed', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(a('land1'), { riskScore: 0, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(a('land1'), { status: 'deleted', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(a('tenant1'), { status: 'dismissed', updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(as('land1').firestore(), 'maintenance_alerts/new'), { landlordId: 'land1', status: 'active' }));
+  await assertFails(deleteDoc(a('land1')));
+});

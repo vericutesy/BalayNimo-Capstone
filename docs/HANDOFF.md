@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 10 (untested). Update this file at the end of every phase._
+_Last updated: Phase 11 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 10 done in code: maintenance requests.** Next: Phase 11 (Predictive maintenance).
+**Phase 11 done in code: predictive maintenance.** Next: Phase 12 (Messaging and notifications).
 
 | Phase | Status |
 |---|---|
@@ -20,6 +20,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 8 Applications, visits, leases | code written, untested |
 | 9 Payments | code written, untested |
 | 10 Maintenance | code written, untested |
+| 11 Predictive maintenance | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -98,8 +99,17 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `maintenance_rules_test.dart` + 3 emulator cases (create guards, status flow, thread).
 - Known gaps: no push when status changes (Phase 12). The landlord sees photos through the stored download URL (not a Storage read rule). Photos cannot be added after creation. No vendor/contractor directory.
 
+### What Phase 11 added
+- **Engine (`functions/src/predictive.ts`, pure TypeScript, tested):** an explainable rule-based risk score per (property, category) from the repair history of the last 24 months. Points: frequency in 12 months (20/45/70/90), repeat reports within 60 days of a fix (+15 each, max 30), share of high/urgent reports (up to +15), predicted next report from the average gap (+8/15/20, ignored when the pattern has lapsed), cost jump over 50% (+10), unresolved reports (+10); capped at 100. Levels: low under 40, medium 40-69, high 70+. Every point becomes a plain-English reason shown to the landlord. This is intentionally not a trained ML model: it is defensible, needs no training data, and can be explained line by line in the thesis.
+- **Functions (`functions/src/alerts.ts`):** `onMaintenanceWrite` refreshes one alert when a request changes; `onPredictiveOptIn` builds all alerts when a landlord turns the feature on (and deletes them when turned off); `predictiveRefresh` runs nightly 02:30 Manila time. Alerts are created from medium risk up; a dismissed or handled alert stays quiet until the risk rises 15+ points; high alerts also create a notification (once per month).
+- **Opt-in:** `users/{uid}.settings.predictiveMaintenance` (default off). Landlord screen **Maintenance insights** (Account tab, with an active-alert badge): switch, risk cards with score bar, reasons, suggested action, **Dismiss / Mark handled / Reopen**.
+- Rules: `maintenance_alerts` readable by the landlord and admin; the landlord can only change `status`; only functions create/delete. `settings` added to the user-editable keys.
+- Tests: `functions/test/predictive.test.ts` (scoring cases, caps, lapsed pattern, alert decisions), `test/maintenance_alert_test.dart`, 2 emulator cases.
+- Known gaps: no property age, appliance age or season in the model (the data is not collected yet). Thresholds are hand-set; with real data from the pilot they should be reviewed. Evaluation for the thesis can replay historical requests through `assess()`. Needs Cloud Functions deployed (Blaze).
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-10:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-11:
+- Phase 11 manual path: as landlord turn on **Maintenance insights**; have a tenant file 3 plumbing requests on one property (resolve two quickly) and watch an alert appear with reasons within seconds (deployed functions required); dismiss it, file another and see it return only if the risk rose enough. Run `cd functions && npm test`.
 - Phase 10 manual path: tenant with an active lease: Account, Maintenance, Report an issue with a photo; landlord: Acknowledge, Schedule a visit, Start work, Mark as resolved with cost; post a comment from each side; tenant confirms (or reopens). Try cancelling after work started (button gone) and reporting without an active lease (blocked).
 - Phase 9 manual path (needs the setup above): with an active lease, tenant opens Lease then **Payments and receipts**, taps Pay on the deposit, completes the PayMongo **test** checkout (GCash/Maya test flow), returns: the row flips to Paid with a receipt; landlord sees it in Payments received; try paying the same item again (blocked), a month inside the lease, and watch a past-due month show Overdue with the late fee. Run `cd functions && npm test` for the pure logic.
 - Phase 8 manual path: tenant (verified) opens an active listing, **Apply to rent**; landlord sees it in Applications received with the match score, proposes a visit, tenant confirms; landlord approves, **Create lease**, both sign (lease turns Active); tenant requests termination and landlord accepts; add a move-in inspection and have the other user acknowledge it. Try applying twice (blocked), unverified tenant (prompted to verify), withdrawing and re-applying.

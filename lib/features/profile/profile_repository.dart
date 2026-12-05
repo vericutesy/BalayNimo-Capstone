@@ -18,6 +18,9 @@ abstract class ProfileRepository {
 
   /// Saves the tenant's search preferences used for automated matching.
   Future<void> updateTenantPreferences(String uid, TenantPreferences prefs);
+
+  /// Landlord opt-in/out of predictive maintenance alerts.
+  Future<void> setPredictiveMaintenance(String uid, bool enabled);
 }
 
 class ProfileRepositoryImpl implements ProfileRepository {
@@ -29,6 +32,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
     try {
       await _db.collection('users').doc(uid).update({
         'tenantProfile': prefs.toMap(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Failure.from(e);
+    }
+  }
+
+  @override
+  Future<void> setPredictiveMaintenance(String uid, bool enabled) async {
+    try {
+      await _db.collection('users').doc(uid).update({
+        'settings.predictiveMaintenance': enabled,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {

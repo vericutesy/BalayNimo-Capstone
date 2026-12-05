@@ -6,6 +6,8 @@ import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
 import 'package:balaynimo/features/home/presentation/tenant_shell.dart';
+import 'package:balaynimo/features/predictive/data/alerts_repository.dart';
+import 'package:balaynimo/features/predictive/domain/maintenance_alert.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
@@ -91,6 +93,7 @@ class AccountScaffold extends ConsumerWidget {
               onTap: () => context.push('/leases'),
             ),
           ),
+          if (isLandlord) const _InsightsTile(),
           Card(
             child: ListTile(
               leading: const Icon(Icons.build_outlined),
@@ -128,6 +131,34 @@ class AccountScaffold extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Landlord entry to predictive maintenance, with the number of active alerts.
+class _InsightsTile extends ConsumerWidget {
+  const _InsightsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled =
+        ref.watch(currentUserProvider).valueOrNull?.predictiveMaintenance ?? false;
+    final alerts = enabled ? ref.watch(myAlertsProvider).valueOrNull : null;
+    final active = alerts == null ? 0 : AlertRules.activeCount(alerts);
+    return Card(
+      child: ListTile(
+        leading: Badge(
+          isLabelVisible: active > 0,
+          label: Text('$active'),
+          child: const Icon(Icons.insights_outlined),
+        ),
+        title: const Text('Maintenance insights'),
+        subtitle: Text(enabled
+            ? (active == 0 ? 'No risks detected.' : '$active property risk${active == 1 ? '' : 's'} to review.')
+            : 'Optional: predict repairs before they happen.'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/insights'),
       ),
     );
   }
