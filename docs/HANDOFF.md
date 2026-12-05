@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 12 (untested). Update this file at the end of every phase._
+_Last updated: Phase 13 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 12 done in code: messaging, notifications, FCM push.** Next: Phase 13 (Reviews and trust scores).
+**Phase 13 done in code: reviews, trust scores, appeals.** Next: Phase 14 (Analytics dashboard).
 
 | Phase | Status |
 |---|---|
@@ -22,6 +22,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 10 Maintenance | code written, untested |
 | 11 Predictive maintenance | code written, untested |
 | 12 Messaging and notifications | code written, untested |
+| 13 Reviews and trust scores | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -119,8 +120,18 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - New package: `firebase_messaging`. **Android setup:** add `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>` to the manifest (Android 13+); FCM needs `google-services.json` as for the rest of Firebase. Deploy functions for push and server-made notifications (Blaze).
 - Known gaps: no typing indicators, attachments or message search. Foreground pushes are not shown as banners (the bell updates live instead). Notifications are English only (centralised in `notifications.ts` for later translation). Notification preferences/mute are not implemented.
 
+### What Phase 13 added
+- **Reviews (`features/reviews/**`):** after a lease is signed, either side can rate the other 1-5 stars with an optional comment (`reviews/{leaseId_reviewerId}`, so one review per person per lease). Allowed once the lease is terminated/expired, has reached its end date, or has run 30 days. Reviews are immutable. Landlord reviews are public (tenants see a rating card on listings and a full list); tenant reviews are visible only to the landlord who wrote them, the tenant, and admins.
+- **Appeals:** the person reviewed can appeal a review once (10-500 chars). Only an admin can resolve it or hide the review (Phase 15 adds the queue; until then an admin can edit the doc in the console: `hidden: true`, `appeal.status: upheld|dismissed`). Hidden reviews are excluded from scores.
+- **Trust score (`functions/src/trust.ts` pure, `trustJobs.ts` triggers):** 0-100, explainable. Landlord = 50% reviews (Bayesian average toward 3.5 with weight 3, so one 5-star review does not make a 100) + 20% repair response (share of resolved requests fixed within the priority target) + 15% verification + 15% experience (leases, capped). Tenant = 40% reviews + 40% on-time rent (paid rent with no late fee) + 20% verification. Missing data counts as neutral 70, never zero. Written to `users/{uid}.trustScore` + `trustBreakdown` by `onReviewWritten`, `onVerificationChanged` and a nightly `trustRefresh` (02:00 Manila, users with live leases). Landlord scores are copied to their listings as `landlordTrustScore` so tenants (who cannot read user docs) get it in the match card. Clients cannot write any of these (rules).
+- **My reputation** (Account tab): score, component bars and reviews about me with an Appeal button. Lease details has a **Reviews** section.
+- Rules: `reviews` block (eligibility checked against the lease, parties, rating int 1-5, forged fields rejected, missing-doc reads allowed for your own id), `landlordTrustScore` protected on listings.
+- Tests: `functions/test/trust.test.ts`, `test/review_rules_test.dart`, 6 emulator cases.
+- Known gaps: no review edit/reply, no photo evidence on appeals, no notification when you are reviewed. Weights are hand-set and should be reviewed with pilot data. Needs functions deployed (Blaze); until then scores stay empty and the match card uses its fallback.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-12:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-13:
+- Phase 13 manual path: with an active lease older than 30 days (set `startDate` back in the console), tenant opens the lease, **Rate your landlord**; landlord opens the lease, rates the tenant and then appeals the tenant's review; check Account, My reputation on both sides. Tenant opens the listing and sees the landlord rating card. With functions deployed, watch `users/{landlord}.trustScore` update. Run `cd functions && npm test`.
 - Phase 12 manual path: tenant opens a listing and taps **Message the landlord**, sends a message; landlord sees an unread dot in Messages and a bell notification (push on a real device with deployed functions); reply and check the unread marker clears. Apply to a listing and watch the landlord notification, approve it and watch the tenant's. Run `cd functions && npm test`.
 - Phase 11 manual path: as landlord turn on **Maintenance insights**; have a tenant file 3 plumbing requests on one property (resolve two quickly) and watch an alert appear with reasons within seconds (deployed functions required); dismiss it, file another and see it return only if the risk rose enough. Run `cd functions && npm test`.
 - Phase 10 manual path: tenant with an active lease: Account, Maintenance, Report an issue with a photo; landlord: Acknowledge, Schedule a visit, Start work, Mark as resolved with cost; post a comment from each side; tenant confirms (or reopens). Try cancelling after work started (button gone) and reporting without an active lease (blocked).

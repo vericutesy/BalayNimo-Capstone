@@ -74,7 +74,7 @@ service cloud.firestore {
     function isVerifiedLandlord() { return isLandlord() && me().verificationStatus == 'verified'; }
     function propertyProtectedTouched() {
       return request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'landlordId', 'landlordName', 'landlordVerified', 'verificationStatus',
+        'landlordId', 'landlordName', 'landlordVerified', 'landlordTrustScore', 'verificationStatus',
         'verificationRejectReason', 'stats', 'createdAt'
       ]);
     }
@@ -124,6 +124,7 @@ service cloud.firestore {
         && request.resource.data.status == 'draft'
         && request.resource.data.verificationStatus == 'unverified'
         && request.resource.data.landlordVerified == true
+        && !('landlordTrustScore' in request.resource.data)
         && request.resource.data.stats == {'views': 0, 'favorites': 0, 'inquiries': 0, 'applications': 0};
 
       allow update: if isAdmin()
@@ -424,6 +425,72 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['active', 'dismissed', 'actioned'];
       allow create, delete: if false;
+    }
+
+    // ---------- reviews ----------
+    // Mirrors ReviewRules (lib/features/reviews/domain/review.dart). Id = leaseId_reviewerId, so
+    // each party can review a lease once. Reviews are immutable; the reviewee may appeal once and
+    // only an admin can hide a review or resolve an appeal. trustScore is written by functions.
+    function reviewLease() {
+      return get(/databases/$(database)/documents/leases/$(request.resource.data.leaseId)).data;
+    }
+    function reviewReadable() {
+      return isAdmin()
+        || resource.data.reviewerId == request.auth.uid
+        || resource.data.revieweeId == request.auth.uid
+        || (resource.data.revieweeRole == 'landlord' && resource.data.hidden == false);
+    }
+    function reviewEligible() {
+      return (reviewLease().status in ['terminated', 'expired'])
+        || (reviewLease().status in ['active', 'renewal_requested', 'termination_requested']
+            && (request.time >= reviewLease().endDate
+                || request.time >= reviewLease().startDate + duration.value(30, 'd')));
+    }
+    function reviewPartiesMatch() {
+      return (request.auth.uid == reviewLease().tenantId
+              && request.resource.data.revieweeId == reviewLease().landlordId
+              && request.resource.data.revieweeRole == 'landlord')
+          || (request.auth.uid == reviewLease().landlordId
+              && request.resource.data.revieweeId == reviewLease().tenantId
+              && request.resource.data.revieweeRole == 'tenant');
+    }
+    function reviewAppealed() {
+      return resource.data.revieweeId == request.auth.uid
+        && resource.data.appeal == null
+        && resource.data.hidden == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['appeal', 'updatedAt'])
+        && request.resource.data.appeal.keys().hasOnly(['status', 'reason', 'at'])
+        && request.resource.data.appeal.status == 'open'
+        && request.resource.data.appeal.reason is string
+        && request.resource.data.appeal.reason.size() >= 10
+        && request.resource.data.appeal.reason.size() <= 500
+        && request.resource.data.appeal.at == request.time;
+    }
+
+    match /reviews/{reviewId} {
+      // A get of a missing doc has no resource: allow only the caller's own review id.
+      allow get: if signedIn()
+        && (resource == null ? reviewId.matches('.*_' + request.auth.uid) : reviewReadable());
+      allow list: if signedIn() && reviewReadable();
+
+      allow create: if isActive()
+        && request.resource.data.keys().hasOnly(['leaseId', 'propertyId', 'propertyTitle',
+             'reviewerId', 'reviewerName', 'revieweeId', 'revieweeRole', 'rating', 'comment',
+             'hidden', 'appeal', 'createdAt'])
+        && reviewId == request.resource.data.leaseId + '_' + request.auth.uid
+        && request.resource.data.reviewerId == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.hidden == false
+        && request.resource.data.appeal == null
+        && request.resource.data.createdAt == request.time
+        && reviewPartiesMatch()
+        && reviewEligible();
+
+      allow update: if isAdmin() || (isActive() && reviewAppealed());
+      allow delete: if false;
     }
 
     // ---------- payments ----------

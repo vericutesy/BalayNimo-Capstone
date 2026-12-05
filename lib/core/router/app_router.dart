@@ -19,6 +19,8 @@ import 'package:balaynimo/features/predictive/presentation/insights_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_details_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_page.dart';
 import 'package:balaynimo/features/payments/presentation/payments_page.dart';
+import 'package:balaynimo/features/reviews/presentation/my_reputation_page.dart';
+import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/features/profile/presentation/edit_profile_page.dart';
 import 'package:balaynimo/features/property/presentation/listing_form_page.dart';
 import 'package:balaynimo/features/property/presentation/my_listings_page.dart';
@@ -48,6 +50,8 @@ abstract class Routes {
   static const messages = '/messages';
   static const chat = '/chat';
   static const notifications = '/notifications';
+  static const reputation = '/reputation';
+  static const landlordReviews = '/landlord-reviews';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -130,6 +134,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: Routes.payments, builder: (_, __) => const PaymentHistoryPage()),
       GoRoute(path: Routes.insights, builder: (_, __) => const InsightsPage()),
+      GoRoute(path: Routes.reputation, builder: (_, __) => const MyReputationPage()),
+      GoRoute(
+        path: '${Routes.landlordReviews}/:id',
+        builder: (_, s) => LandlordReviewsPage(
+          landlordId: s.pathParameters['id']!,
+          name: s.uri.queryParameters['name'] ?? 'Landlord',
+        ),
+      ),
       GoRoute(path: Routes.messages, builder: (_, __) => const ConversationsPage()),
       GoRoute(
         path: '${Routes.chat}/:id',

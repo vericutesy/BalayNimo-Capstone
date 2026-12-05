@@ -90,6 +90,7 @@ class PropertyMapper {
       landlordId: (d['landlordId'] as String?) ?? '',
       landlordName: (d['landlordName'] as String?) ?? '',
       landlordVerified: (d['landlordVerified'] as bool?) ?? false,
+      landlordTrustScore: (d['landlordTrustScore'] as num?)?.toDouble(),
       title: (d['title'] as String?) ?? '',
       description: (d['description'] as String?) ?? '',
       type: PropertyType.parse(d['type'] as String?),

@@ -580,3 +580,106 @@ test('users manage only their own push tokens', async () => {
   await assertFails(setDoc(doc(as('land1').firestore(), 'users/tenant1/fcm_tokens/tok2'), { platform: 'android' }));
   await assertFails(getDoc(doc(as('land1').firestore(), 'users/tenant1/fcm_tokens/tok1')));
 });
+
+// ---------- Phase 13: reviews ----------
+const DAY = 86400000;
+const seedReviewLease = async (status = 'active', startedDaysAgo = 40) => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'leases/tenant1_p1'), newLease({
+      status,
+      startDate: new Date(Date.now() - startedDaysAgo * DAY),
+      endDate: new Date(Date.now() + 300 * DAY),
+    }));
+  });
+};
+const newReview = (reviewer, extra = {}) => ({
+  leaseId: 'tenant1_p1',
+  propertyId: 'p1',
+  propertyTitle: 'Sunny Condo',
+  reviewerId: reviewer,
+  reviewerName: reviewer,
+  revieweeId: reviewer === 'tenant1' ? 'land1' : 'tenant1',
+  revieweeRole: reviewer === 'tenant1' ? 'landlord' : 'tenant',
+  rating: 5,
+  comment: 'Great',
+  hidden: false,
+  appeal: null,
+  createdAt: serverTimestamp(),
+  ...extra,
+});
+const reviewDoc = (uid, id) => doc(as(uid).firestore(), `reviews/${id}`);
+
+test('either party reviews the other once a lease has run 30 days, as themselves', async () => {
+  await seedReviewLease();
+  await assertSucceeds(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1')));
+  await assertSucceeds(setDoc(reviewDoc('land1', 'tenant1_p1_land1'), newReview('land1')));
+  // wrong id, wrong reviewer, wrong target, outsider
+  await assertFails(setDoc(reviewDoc('land2', 'tenant1_p1_land1'), newReview('land1')));
+  await assertFails(setDoc(reviewDoc('land2', 'tenant1_p1_land2'), newReview('land2')));
+  await assertFails(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1')), 'no second write');
+});
+
+test('reviews reject bad ratings, forged fields and reviewing yourself', async () => {
+  await seedReviewLease();
+  const id = 'tenant1_p1_tenant1';
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { rating: 0 })));
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { rating: 6 })));
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { rating: 4.5 })));
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { hidden: true })));
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { revieweeId: 'tenant1', revieweeRole: 'tenant' })));
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { trustBoost: 99 })));
+  await assertFails(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { comment: 'x'.repeat(1001) })));
+  await assertSucceeds(setDoc(reviewDoc('tenant1', id), newReview('tenant1', { rating: 1 })));
+});
+
+test('too-early and unsigned leases cannot be reviewed; ended ones can', async () => {
+  await seedReviewLease('active', 5);
+  await assertFails(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1')));
+  await seedReviewLease('pending_signature', 90);
+  await assertFails(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1')));
+  await seedReviewLease('terminated', 5);
+  await assertSucceeds(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1')));
+});
+
+test('reviews are immutable; only the reviewee may appeal, once', async () => {
+  await seedReviewLease();
+  await assertSucceeds(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1', { rating: 1 })));
+  const asLand = reviewDoc('land1', 'tenant1_p1_tenant1');
+  const asTenant = reviewDoc('tenant1', 'tenant1_p1_tenant1');
+  await assertFails(updateDoc(asTenant, { rating: 5, updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(asTenant));
+  await assertFails(updateDoc(asTenant, { appeal: { status: 'open', reason: 'I am the reviewer', at: serverTimestamp() }, updatedAt: serverTimestamp() }));
+  const appeal = { status: 'open', reason: 'This review is inaccurate.', at: serverTimestamp() };
+  await assertFails(updateDoc(asLand, { appeal: { ...appeal, status: 'upheld' }, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(asLand, { appeal: { ...appeal, reason: 'short' }, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(asLand, { appeal, hidden: true, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(asLand, { appeal, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(asLand, { appeal, updatedAt: serverTimestamp() }), 'second appeal');
+  // admin resolves
+  await assertSucceeds(updateDoc(reviewDoc('admin1', 'tenant1_p1_tenant1'), { hidden: true, 'appeal.status': 'upheld', updatedAt: serverTimestamp() }));
+});
+
+test('review reads: landlord reviews are public unless hidden; tenant reviews stay private', async () => {
+  await seedReviewLease();
+  await assertSucceeds(setDoc(reviewDoc('tenant1', 'tenant1_p1_tenant1'), newReview('tenant1')));
+  await assertSucceeds(setDoc(reviewDoc('land1', 'tenant1_p1_land1'), newReview('land1')));
+  const reviews = collection(as('land2').firestore(), 'reviews');
+  await assertSucceeds(getDocs(query(reviews, where('revieweeId', '==', 'land1'),
+    where('revieweeRole', '==', 'landlord'), where('hidden', '==', false))));
+  await assertFails(getDocs(query(reviews, where('revieweeId', '==', 'land1'))));
+  await assertFails(getDoc(reviewDoc('land2', 'tenant1_p1_land1')));
+  await assertSucceeds(getDoc(reviewDoc('tenant1', 'tenant1_p1_land1')));
+  // a missing review of mine reads as "not found", not as an error
+  await assertSucceeds(getDoc(reviewDoc('land2', 'tenant1_p1_land2')));
+  await assertFails(getDoc(reviewDoc('land2', 'tenant1_p1_tenant1x')));
+});
+
+test('landlords cannot forge landlordTrustScore on listings', async () => {
+  await assertFails(setDoc(doc(as('land1').firestore(), 'properties/pz'),
+    draftProperty('land1', { landlordTrustScore: 100 })));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'properties/pz'), draftProperty('land1'));
+  });
+  await assertFails(updateDoc(doc(as('land1').firestore(), 'properties/pz'),
+    { landlordTrustScore: 100, updatedAt: serverTimestamp() }));
+});

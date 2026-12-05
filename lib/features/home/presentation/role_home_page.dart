@@ -117,6 +117,15 @@ class AccountScaffold extends ConsumerWidget {
           if (isLandlord) const _InsightsTile(),
           Card(
             child: ListTile(
+              leading: const Icon(Icons.star_outline),
+              title: const Text('My reputation'),
+              subtitle: const Text('Trust score and reviews'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/reputation'),
+            ),
+          ),
+          Card(
+            child: ListTile(
               leading: const Icon(Icons.build_outlined),
               title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance'),
               trailing: const Icon(Icons.chevron_right),

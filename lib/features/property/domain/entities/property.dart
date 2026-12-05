@@ -142,6 +142,7 @@ class Property {
     required this.address,
     required this.location,
     required this.availableFrom,
+    this.landlordTrustScore,
     this.status = PropertyStatus.draft,
     this.verification = ListingVerification.unverified,
     this.rejectReason,
@@ -159,6 +160,10 @@ class Property {
   final String landlordId;
   final String landlordName;
   final bool landlordVerified;
+
+  /// Denormalised copy of the landlord's trust score (0..100), written only by
+  /// Cloud Functions; null until the landlord has been scored.
+  final double? landlordTrustScore;
   final String title;
   final String description;
   final PropertyType type;
@@ -203,6 +208,7 @@ class Property {
         landlordId: landlordId,
         landlordName: landlordName,
         landlordVerified: landlordVerified,
+        landlordTrustScore: landlordTrustScore,
         title: title,
         description: description,
         type: type,

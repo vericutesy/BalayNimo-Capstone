@@ -8,6 +8,7 @@ import 'package:balaynimo/features/leases/data/leases_repository.dart';
 import 'package:balaynimo/features/leases/domain/lease.dart';
 import 'package:balaynimo/features/leases/presentation/inspections_section.dart';
 import 'package:balaynimo/features/leases/presentation/leases_page.dart';
+import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
 class LeaseDetailsPage extends ConsumerStatefulWidget {
@@ -98,6 +99,10 @@ class _State extends ConsumerState<LeaseDetailsPage> {
                 ),
               ),
             ..._actions(l, me.uid, repo, now),
+            if (l.fullySigned) ...[
+              const SizedBox(height: 16),
+              LeaseReviewSection(lease: l, uid: me.uid, name: me.displayName),
+            ],
             if (l.status.isLive || l.status == LeaseStatus.terminated || status == LeaseStatus.expired) ...[
               const SizedBox(height: 24),
               InspectionsSection(lease: l, uid: me.uid),

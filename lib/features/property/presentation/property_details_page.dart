@@ -20,6 +20,7 @@ import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
+import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
@@ -152,6 +153,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         me.role == UserRole.tenant &&
                         p.status == PropertyStatus.active) ...[
                       MatchCard(property: p, tenant: me),
+                      const SizedBox(height: 12),
+                      LandlordRatingCard(landlordId: p.landlordId, landlordName: p.landlordName),
                       const SizedBox(height: 12),
                       MoveInCostCard(property: p),
                       const SizedBox(height: 12),

@@ -33,6 +33,7 @@ class MatchCard extends StatelessWidget {
       trust: TrustSignals(
         listingVerified: property.isVerifiedListing,
         landlordVerified: property.landlordVerified,
+        landlordTrustScore: property.landlordTrustScore,
       ),
     );
     return Card(
