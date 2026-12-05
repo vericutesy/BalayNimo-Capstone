@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/features/applications/data/applications_repository.dart';
+import 'package:balaynimo/features/applications/domain/application.dart';
+import 'package:balaynimo/features/applications/presentation/apply_page.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/features/map/presentation/map_widgets.dart';
@@ -147,6 +150,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         me.role == UserRole.tenant &&
                         p.status == PropertyStatus.active) ...[
                       MatchCard(property: p, tenant: me),
+                      const SizedBox(height: 12),
+                      _applyButton(p, me),
                       const SizedBox(height: 20),
                     ],
                     Text('Location', style: Theme.of(context).textTheme.titleMedium),
@@ -197,6 +202,32 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
           );
         },
       ),
+    );
+  }
+
+  Widget _applyButton(Property p, AppUser me) {
+    final apps = ref.watch(myApplicationsProvider).valueOrNull ?? const [];
+    final id = RentalApplication.idFor(me.uid, p.id);
+    final existing = apps.where((a) => a.id == id).firstOrNull;
+    if (existing != null && !ApplicationRules.tenantCanReapply(existing.status)) {
+      return OutlinedButton.icon(
+        onPressed: () => context.push('/applications/$id'),
+        icon: const Icon(Icons.assignment_turned_in_outlined),
+        label: Text('Your application: ${existing.status.label}'),
+      );
+    }
+    if (!me.isVerified) {
+      return OutlinedButton.icon(
+        onPressed: () => context.push('/verification'),
+        icon: const Icon(Icons.shield_outlined),
+        label: const Text('Verify your account to apply'),
+      );
+    }
+    return FilledButton.icon(
+      onPressed: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => ApplyPage(property: p))),
+      icon: const Icon(Icons.send_outlined),
+      label: const Text('Apply to rent'),
     );
   }
 

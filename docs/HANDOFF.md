@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 7 (untested). Update this file at the end of every phase._
+_Last updated: Phase 8 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 7 done in code: matching engine.** Next: Phase 8 (Applications, visits, leases).
+**Phase 8 done in code: applications, visit scheduling, leases.** Next: Phase 9 (Payments).
 
 | Phase | Status |
 |---|---|
@@ -17,6 +17,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 5 Maps & geolocation | code written, untested |
 | 6 3D panoramic viewer | code written, untested |
 | 7 Matching engine | code written, untested |
+| 8 Applications, visits, leases | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -66,8 +67,18 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `test/matching_engine_test.dart` (weights, caps, trust blend, applicant view, serialization, best-match sort) plus one emulator case.
 - Known gaps: weights are fixed constants (document them in the thesis; tune with real feedback). Matching is computed on the device. No learning component (rule-based by design so every score can be defended).
 
+### What Phase 8 added
+- `features/applications/**`: tenant **Apply to rent** (move-in date, lease months, occupants, message; verified tenants only). A match snapshot (compatibility, suitability, deal-breakers) is frozen into the application so the landlord screens with the same numbers. Status flow `submitted -> under_review -> approved | rejected`, tenant can withdraw (and re-apply after withdrawing), landlord moves to `leased` when the lease is created. **Visit scheduling**: landlord proposes a date/time, tenant confirms or declines, landlord marks it done.
+- `features/leases/**`: landlord **Create lease** from an approved application (start date, length, rent, deposit, advance, due day 1-28, editable terms template). Both parties **sign in-app** (timestamped); the lease becomes `active` when the second signature lands. **Renewal** (tenant, last 60 days) and **early termination** (either party) are requests the *other* party accepts or declines. **Move-in / move-out inspections**: checklist by area with condition, the other party acknowledges. Expired is derived from the end date (no write needed).
+- Pure-Dart rules mirrored by Firestore rules: `ApplicationRules`, `LeaseRules` (add months, end date, signing, due dates, requests, validation).
+- Data: `applications/{tenantId_propertyId}`, `leases/{applicationId}`, `leases/{id}/inspections/{id}`. Creating the lease and flipping the application to `leased` is one atomic batch (rules verify the lease exists with `existsAfter`).
+- Account tab now has **My applications / Applications received** and **My lease / Leases** for both roles. Routes `/applications(/:id)`, `/leases(/:id)`. Listing details shows **Apply to rent** (or your application's status) for tenants.
+- Rules + indexes: four new composite indexes (tenantId/landlordId + updatedAt desc on applications and leases): **deploy them**. 8 new emulator cases in `rules_test/rules.test.js`; Dart tests `application_rules_test.dart`, `lease_rules_test.dart`.
+- Known gaps: no push notification yet when status changes (Phase 12). `stats.applications` on the listing is not incremented (needs a Cloud Function). The lease is an in-app agreement, not a notarized contract; no PDF export yet. Marking the listing `rented` after activation is still a manual landlord action. Inspection photos are not supported yet.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-7:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-8:
+- Phase 8 manual path: tenant (verified) opens an active listing, **Apply to rent**; landlord sees it in Applications received with the match score, proposes a visit, tenant confirms; landlord approves, **Create lease**, both sign (lease turns Active); tenant requests termination and landlord accepts; add a move-in inspection and have the other user acknowledge it. Try applying twice (blocked), unverified tenant (prompted to verify), withdrawing and re-applying.
 - Phase 7 manual path: as tenant open Account, My preferences, set budget/occupants/pets and a preferred place, save; Explore should show match badges and offer Best match sort; open a listing to see the breakdown; set a budget far below the rent and confirm the warning and a low score.
 - Phase 6 manual path: as landlord open a listing, **Add 360 tour**, upload a 2:1 panorama, add a second room, add an Info, an Appliance and a Go-to-room hotspot, Save view; as tenant open the active listing, **View 360 tour**, drag, tap hotspots, follow the blue arrow. Try a non-2:1 image (warning), delete a linked room (links disappear), and airplane mode (error message).
 - Phase 5 manual path: as landlord create a listing and drop the pin on the map (address fields should prefill); as tenant open Map tab, allow location, tap "My location", search "Alabang", open a pin preview; on Explore tap Near me / Search a place, change the radius, switch to Nearest first; deny location permission and confirm a clear message appears.

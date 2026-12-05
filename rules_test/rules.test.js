@@ -235,3 +235,153 @@ test('landlords cannot create favorites', async () => {
   await assertFails(setDoc(doc(as('land1').firestore(), 'favorites/land1_p1'),
     { userId: 'land1', propertyId: 'p1', propertySnapshot: {}, createdAt: serverTimestamp() }));
 });
+
+
+// ---------------- applications and leases (Phase 8) ----------------
+const seedApplicationWorld = async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users/tenant1'), baseUser('tenant', { verificationStatus: 'verified' }));
+    await setDoc(doc(db, 'users/tenant2'), baseUser('tenant', { verificationStatus: 'verified' }));
+    await setDoc(doc(db, 'properties/p1'), draftProperty('land1', { status: 'active', verificationStatus: 'verified' }));
+    await setDoc(doc(db, 'properties/p2'), draftProperty('land1', { status: 'draft' }));
+  });
+};
+
+const newApplication = (tenantId, propertyId, extra = {}) => ({
+  propertyId,
+  landlordId: 'land1',
+  tenantId,
+  tenantName: 'T',
+  status: 'submitted',
+  visitStatus: 'none',
+  message: 'hello',
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...extra,
+});
+
+test('verified tenant can apply once to an active listing, as themselves', async () => {
+  await seedApplicationWorld();
+  const db = as('tenant1').firestore();
+  await assertSucceeds(setDoc(doc(db, 'applications/tenant1_p1'), newApplication('tenant1', 'p1')));
+  // wrong id, wrong tenant, inactive listing, forged status
+  await assertFails(setDoc(doc(db, 'applications/other_p1'), newApplication('tenant1', 'p1')));
+  await assertFails(setDoc(doc(as('tenant2').firestore(), 'applications/tenant1_p1'), newApplication('tenant1', 'p1')));
+  await assertFails(setDoc(doc(db, 'applications/tenant1_p2'), newApplication('tenant1', 'p2')));
+  await assertFails(setDoc(doc(db, 'applications/tenant1_p1'), newApplication('tenant1', 'p1', { status: 'approved' })));
+});
+
+test('unverified tenants and landlords cannot apply', async () => {
+  await seedApplicationWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'users/tenant3'), baseUser('tenant'));
+  });
+  await assertFails(setDoc(doc(as('tenant3').firestore(), 'applications/tenant3_p1'), newApplication('tenant3', 'p1')));
+  await assertFails(setDoc(doc(as('land1').firestore(), 'applications/land1_p1'), newApplication('land1', 'p1')));
+});
+
+test('only the two parties can read an application', async () => {
+  await seedApplicationWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'applications/tenant1_p1'), newApplication('tenant1', 'p1'));
+  });
+  await assertSucceeds(getDoc(doc(as('tenant1').firestore(), 'applications/tenant1_p1')));
+  await assertSucceeds(getDoc(doc(as('land1').firestore(), 'applications/tenant1_p1')));
+  await assertFails(getDoc(doc(as('tenant2').firestore(), 'applications/tenant1_p1')));
+});
+
+test('landlord decides, tenant cannot self-approve, visit flow works', async () => {
+  await seedApplicationWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'applications/tenant1_p1'), newApplication('tenant1', 'p1'));
+  });
+  const ref1 = (uid) => doc(as(uid).firestore(), 'applications/tenant1_p1');
+  await assertFails(updateDoc(ref1('tenant1'), { status: 'approved', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref1('land1'), { visitStatus: 'proposed', visitAt: new Date(Date.now() + 86400000), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref1('tenant1'), { visitStatus: 'confirmed', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref1('land1'), { status: 'under_review', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref1('land1'), { status: 'approved', updatedAt: serverTimestamp() }));
+  // landlord cannot skip straight back to submitted; tenant can withdraw
+  await assertFails(updateDoc(ref1('land1'), { status: 'submitted', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref1('tenant1'), { status: 'withdrawn', updatedAt: serverTimestamp() }));
+});
+
+const seedApprovedApplication = async () => {
+  await seedApplicationWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'applications/tenant1_p1'), newApplication('tenant1', 'p1', { status: 'approved' }));
+  });
+};
+
+const newLease = (extra = {}) => ({
+  propertyId: 'p1',
+  landlordId: 'land1',
+  tenantId: 'tenant1',
+  rentCentavos: 1000000,
+  paymentDueDay: 5,
+  status: 'pending_signature',
+  landlordSignedAt: null,
+  tenantSignedAt: null,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...extra,
+});
+
+test('lease can only be created from an approved application by its landlord, atomically marking it leased', async () => {
+  await seedApprovedApplication();
+  const db = as('land1').firestore();
+  await assertFails(setDoc(doc(db, 'leases/wrong'), newLease()));
+  await assertFails(setDoc(doc(as('tenant1').firestore(), 'leases/tenant1_p1'), newLease()));
+  const { writeBatch } = require('firebase/firestore');
+  const b = writeBatch(db);
+  b.set(doc(db, 'leases/tenant1_p1'), newLease());
+  b.update(doc(db, 'applications/tenant1_p1'), { status: 'leased', updatedAt: serverTimestamp() });
+  await assertSucceeds(b.commit());
+});
+
+test('leasing without a lease document is rejected', async () => {
+  await seedApprovedApplication();
+  await assertFails(updateDoc(doc(as('land1').firestore(), 'applications/tenant1_p1'),
+    { status: 'leased', updatedAt: serverTimestamp() }));
+});
+
+const seedLease = async (extra = {}) => {
+  await seedApprovedApplication();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'leases/tenant1_p1'), newLease(extra));
+  });
+};
+
+test('lease activates only after both parties sign, each signing only for themselves', async () => {
+  await seedLease();
+  const l = (uid) => doc(as(uid).firestore(), 'leases/tenant1_p1');
+  await assertFails(updateDoc(l('tenant1'), { landlordSignedAt: serverTimestamp(), status: 'active', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(l('tenant1'), { tenantSignedAt: serverTimestamp(), status: 'active', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(l('tenant1'), { tenantSignedAt: serverTimestamp(), status: 'pending_signature', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(l('land1'), { landlordSignedAt: serverTimestamp(), status: 'active', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(l('tenant2'), { status: 'terminated', updatedAt: serverTimestamp() }));
+});
+
+test('termination request must be answered by the other party', async () => {
+  await seedLease({ status: 'active', landlordSignedAt: new Date(), tenantSignedAt: new Date() });
+  const l = (uid) => doc(as(uid).firestore(), 'leases/tenant1_p1');
+  await assertSucceeds(updateDoc(l('tenant1'), {
+    status: 'termination_requested',
+    request: { kind: 'termination', by: 'tenant1', reason: 'moving' },
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(l('tenant1'), { status: 'terminated', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(l('land1'), { status: 'terminated', updatedAt: serverTimestamp() }));
+});
+
+test('only parties read leases and inspections; the other party acknowledges', async () => {
+  await seedLease({ status: 'active', landlordSignedAt: new Date(), tenantSignedAt: new Date() });
+  await assertSucceeds(getDoc(doc(as('tenant1').firestore(), 'leases/tenant1_p1')));
+  await assertFails(getDoc(doc(as('tenant2').firestore(), 'leases/tenant1_p1')));
+  const insp = doc(as('tenant1').firestore(), 'leases/tenant1_p1/inspections/i1');
+  await assertSucceeds(setDoc(insp, { type: 'move_in', items: [{ area: 'Kitchen', condition: 'good', notes: '' }], createdBy: 'tenant1', acknowledgedBy: null }));
+  await assertFails(updateDoc(insp, { acknowledgedBy: 'tenant1' }));
+  await assertSucceeds(updateDoc(doc(as('land1').firestore(), 'leases/tenant1_p1/inspections/i1'), { acknowledgedBy: 'land1' }));
+  await assertFails(getDoc(doc(as('tenant2').firestore(), 'leases/tenant1_p1/inspections/i1')));
+});

@@ -144,6 +144,165 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
+    // ---------- applications ----------
+    // Mirrors ApplicationRules (lib/features/applications/domain/application.dart).
+    // Document id is `{tenantId}_{propertyId}`: one application per tenant per listing.
+    function isTenant() { return isActive() && me().role == 'tenant'; }
+    function appOld() { return resource.data; }
+    function appNew() { return request.resource.data; }
+    function appKeys() { return appNew().diff(appOld()).affectedKeys(); }
+
+    function landlordAppStatus() {
+      return appKeys().hasOnly(['status', 'rejectReason', 'updatedAt'])
+        && ((appOld().status == 'submitted' && appNew().status in ['under_review', 'approved', 'rejected'])
+            || (appOld().status == 'under_review' && appNew().status in ['approved', 'rejected'])
+            || (appOld().status == 'approved' && appNew().status == 'rejected')
+            || (appOld().status == 'approved' && appNew().status == 'leased'
+                && existsAfter(/databases/$(database)/documents/leases/$(request.resource.id))));
+    }
+    function landlordVisit() {
+      return appKeys().hasOnly(['visitAt', 'visitStatus', 'updatedAt'])
+        && ((appNew().visitStatus == 'proposed'
+              && appOld().status in ['submitted', 'under_review']
+              && appOld().visitStatus in ['none', 'declined', 'proposed'])
+            || (appNew().visitStatus == 'completed' && appOld().visitStatus == 'confirmed'));
+    }
+    function tenantWithdraw() {
+      return appKeys().hasOnly(['status', 'updatedAt'])
+        && appNew().status == 'withdrawn'
+        && appOld().status in ['submitted', 'under_review', 'approved'];
+    }
+    function tenantVisitReply() {
+      return appKeys().hasOnly(['visitStatus', 'updatedAt'])
+        && appOld().visitStatus == 'proposed'
+        && appNew().visitStatus in ['confirmed', 'declined'];
+    }
+    function tenantReapply() {
+      return appKeys().hasOnly(['moveInDate', 'leaseMonths', 'occupants', 'message',
+                                'status', 'visitStatus', 'visitAt', 'match', 'updatedAt'])
+        && appOld().status == 'withdrawn'
+        && appNew().status == 'submitted'
+        && appNew().visitStatus == 'none'
+        && propertyIsActive(appOld().propertyId);
+    }
+
+    match /applications/{appId} {
+      allow get: if signedIn() && (
+        resource == null
+          ? appId.matches(request.auth.uid + '_.*')
+          : (isAdmin() || resource.data.tenantId == request.auth.uid
+             || resource.data.landlordId == request.auth.uid));
+      allow list: if signedIn() && (isAdmin() || resource.data.tenantId == request.auth.uid
+             || resource.data.landlordId == request.auth.uid);
+
+      allow create: if isTenant() && me().verificationStatus == 'verified'
+        && appNew().tenantId == request.auth.uid
+        && appId == request.auth.uid + '_' + appNew().propertyId
+        && propertyIsActive(appNew().propertyId)
+        && appNew().landlordId == get(/databases/$(database)/documents/properties/$(appNew().propertyId)).data.landlordId
+        && appNew().status == 'submitted'
+        && appNew().visitStatus == 'none';
+
+      allow update: if isActive() && (
+        (resource.data.landlordId == request.auth.uid
+            && (landlordAppStatus() || landlordVisit()))
+        || (resource.data.tenantId == request.auth.uid
+            && (tenantWithdraw() || tenantVisitReply() || tenantReapply())));
+      allow delete: if false;
+    }
+
+    // ---------- leases ----------
+    // Mirrors LeaseRules (lib/features/leases/domain/lease.dart). Lease id == application id.
+    function leaseParty() {
+      return request.auth.uid == resource.data.landlordId
+        || request.auth.uid == resource.data.tenantId;
+    }
+    function leaseKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function landlordSigns() {
+      return request.auth.uid == resource.data.landlordId
+        && resource.data.status == 'pending_signature'
+        && resource.data.landlordSignedAt == null
+        && leaseKeys().hasOnly(['landlordSignedAt', 'status', 'updatedAt'])
+        && request.resource.data.landlordSignedAt == request.time
+        && request.resource.data.status ==
+             (resource.data.tenantSignedAt != null ? 'active' : 'pending_signature');
+    }
+    function tenantSigns() {
+      return request.auth.uid == resource.data.tenantId
+        && resource.data.status == 'pending_signature'
+        && resource.data.tenantSignedAt == null
+        && leaseKeys().hasOnly(['tenantSignedAt', 'status', 'updatedAt'])
+        && request.resource.data.tenantSignedAt == request.time
+        && request.resource.data.status ==
+             (resource.data.landlordSignedAt != null ? 'active' : 'pending_signature');
+    }
+    function leaseRequestMade() {
+      return leaseParty()
+        && resource.data.status == 'active'
+        && leaseKeys().hasOnly(['status', 'request', 'updatedAt'])
+        && request.resource.data.request.by == request.auth.uid
+        && ((request.resource.data.status == 'termination_requested'
+              && request.resource.data.request.kind == 'termination')
+            || (request.resource.data.status == 'renewal_requested'
+              && request.resource.data.request.kind == 'renewal'
+              && request.auth.uid == resource.data.tenantId));
+    }
+    function leaseRequestResolved() {
+      return leaseParty()
+        && resource.data.status in ['renewal_requested', 'termination_requested']
+        && resource.data.request.by != request.auth.uid
+        && leaseKeys().hasOnly(['status', 'request', 'endDate', 'updatedAt'])
+        && request.resource.data.status in ['active', 'terminated']
+        && (request.resource.data.endDate == resource.data.endDate
+            || (resource.data.status == 'renewal_requested'
+                && request.resource.data.status == 'active'
+                && request.resource.data.endDate == resource.data.request.proposedEndDate));
+    }
+
+    match /leases/{leaseId} {
+      allow read: if signedIn() && (isAdmin()
+        || resource.data.tenantId == request.auth.uid
+        || resource.data.landlordId == request.auth.uid);
+
+      allow create: if isVerifiedLandlord()
+        && request.resource.data.landlordId == request.auth.uid
+        && leaseId == request.resource.data.tenantId + '_' + request.resource.data.propertyId
+        && get(/databases/$(database)/documents/applications/$(leaseId)).data.status == 'approved'
+        && get(/databases/$(database)/documents/applications/$(leaseId)).data.landlordId == request.auth.uid
+        && request.resource.data.status == 'pending_signature'
+        && request.resource.data.landlordSignedAt == null
+        && request.resource.data.tenantSignedAt == null
+        && request.resource.data.rentCentavos > 0
+        && request.resource.data.paymentDueDay >= 1 && request.resource.data.paymentDueDay <= 28;
+
+      allow update: if isActive()
+        && (landlordSigns() || tenantSigns() || leaseRequestMade() || leaseRequestResolved());
+      allow delete: if false;
+
+      match /inspections/{inspectionId} {
+        function leaseDoc() { return get(/databases/$(database)/documents/leases/$(leaseId)).data; }
+        function isLeaseParty() {
+          return signedIn() && (request.auth.uid == leaseDoc().landlordId
+                                || request.auth.uid == leaseDoc().tenantId);
+        }
+        allow read: if isAdmin() || isLeaseParty();
+        allow create: if isActive() && isLeaseParty()
+          && request.resource.data.createdBy == request.auth.uid
+          && leaseDoc().status in ['active', 'renewal_requested', 'termination_requested', 'terminated']
+          && request.resource.data.type in ['move_in', 'move_out']
+          && request.resource.data.items is list && request.resource.data.items.size() > 0;
+        // The other party acknowledges; nothing else can change.
+        allow update: if isActive() && isLeaseParty()
+          && resource.data.createdBy != request.auth.uid
+          && resource.data.acknowledgedBy == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acknowledgedBy'])
+          && request.resource.data.acknowledgedBy == request.auth.uid;
+        allow delete: if false;
+      }
+    }
+
     // ---------- audit log ----------
     match /audit_logs/{id} {
       allow create: if isAdmin() && request.resource.data.actorId == request.auth.uid;

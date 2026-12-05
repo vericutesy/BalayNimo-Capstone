@@ -75,6 +75,22 @@ class AccountScaffold extends ConsumerWidget {
                 onTap: () => context.push('/listings'),
               ),
             ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.assignment_outlined),
+              title: Text(isLandlord ? 'Applications received' : 'My applications'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/applications'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(isLandlord ? 'Leases' : 'My lease'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/leases'),
+            ),
+          ),
           if (!isLandlord)
             Card(
               child: ListTile(

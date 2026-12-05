@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/features/admin/presentation/admin_home_page.dart';
+import 'package:balaynimo/features/applications/presentation/application_details_page.dart';
+import 'package:balaynimo/features/applications/presentation/applications_page.dart';
 import 'package:balaynimo/features/auth/presentation/login_page.dart';
+import 'package:balaynimo/features/leases/presentation/lease_details_page.dart';
+import 'package:balaynimo/features/leases/presentation/leases_page.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_page.dart';
 import 'package:balaynimo/features/auth/presentation/register_page.dart';
 import 'package:balaynimo/features/home/presentation/role_home_page.dart';
@@ -29,6 +33,8 @@ abstract class Routes {
   static const property = '/property';
   static const compare = '/compare';
   static const preferences = '/preferences';
+  static const applications = '/applications';
+  static const leases = '/leases';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -94,6 +100,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.compare, builder: (_, __) => const ComparePage()),
       GoRoute(
           path: Routes.preferences, builder: (_, __) => const PreferencesPage()),
+      GoRoute(
+        path: Routes.applications,
+        builder: (_, __) => const ApplicationsPage(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, s) =>
+                ApplicationDetailsPage(applicationId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.leases,
+        builder: (_, __) => const LeasesPage(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, s) => LeaseDetailsPage(leaseId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(
         path: Routes.listings,
         builder: (_, __) => const MyListingsPage(),
