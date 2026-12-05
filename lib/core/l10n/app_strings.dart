@@ -1,10 +1,10 @@
-/// Single source of UI text (English only). To add Filipino later, convert this
+﻿/// Single source of UI text (English only). To add Filipino later, convert this
 /// class to an ARB/`flutter gen-l10n` setup; call sites already go through here.
 class AppStrings {
   const AppStrings._();
 
   static const appName = 'BalayNimo';
-  static const tagline = 'Find your next home, with a 360° look first.';
+  static const tagline = 'Find your next home, with a 360Â° look first.';
 
   // Auth
   static const login = 'Log in';
@@ -67,4 +67,51 @@ class AppStrings {
   static const accountSuspended =
       'Your account is suspended. Please contact support.';
   static const genericError = 'Something went wrong. Please try again.';
+
+  // Listings
+  static const myListings = 'My listings';
+  static const newListing = 'New listing';
+  static const editListing = 'Edit listing';
+  static const listingDetails = 'Listing details';
+  static const saveDraft = 'Save draft';
+  static const saveAndResubmit = 'Save & submit for review';
+  static const submitListing = 'Submit for review';
+  static const listingSubmitted = 'Listing submitted for review.';
+  static const draftSaved = 'Draft saved.';
+  static const deleteDraft = 'Delete draft';
+  static const deactivate = 'Deactivate';
+  static const markRented = 'Mark as rented';
+  static const reactivateListing = 'Reactivate';
+  static const verifiedListing = 'Verified listing';
+  static const listingsReview = 'Listing review';
+  static const verifyFirstToList = 'Get verified to publish listings.';
+  static const noListings = 'No listings yet. Tap "New listing" to add one.';
+  static const photos = 'Photos';
+  static const addPhotos = 'Add photos';
+  static const title = 'Title';
+  static const description = 'Description';
+  static const propertyType = 'Property type';
+  static const monthlyRent = 'Monthly rent (₱)';
+  static const depositMonths = 'Deposit (months)';
+  static const advanceMonths = 'Advance (months)';
+  static const bedrooms = 'Bedrooms';
+  static const bathrooms = 'Bathrooms';
+  static const floorArea = 'Floor area (sqm)';
+  static const maxOccupants = 'Max occupants';
+  static const furnishing = 'Furnishing';
+  static const petsAllowed = 'Pets allowed';
+  static const smokingAllowed = 'Smoking allowed';
+  static const minLease = 'Min lease (months)';
+  static const maxLease = 'Max lease (months)';
+  static const amenities = 'Amenities';
+  static const houseRules = 'House rules (one per line)';
+  static const street = 'Street / building';
+  static const province = 'Province';
+  static const zip = 'ZIP code';
+  static const latitude = 'Latitude';
+  static const longitude = 'Longitude';
+  static const locationHint =
+      'Enter the exact coordinates (e.g. from a map app). A map pin picker arrives with the Maps phase.';
+  static const availableFrom = 'Available from';
 }
+

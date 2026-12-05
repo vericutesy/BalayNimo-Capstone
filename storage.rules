@@ -1,4 +1,4 @@
-rules_version = '2';
+﻿rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
@@ -18,9 +18,21 @@ service firebase.storage {
       allow write: if signedIn() && request.auth.uid == uid && isImageUnder(8);
     }
 
-    // Later phases (property images, panoramas, receipts, ...) add rules here.
+    function ownsProperty(propertyId) {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/properties/$(propertyId)).data.landlordId == request.auth.uid;
+    }
+
+    // Listing photos: any signed-in user can view; only the owning landlord writes.
+    match /properties/{propertyId}/images/{file} {
+      allow read: if signedIn();
+      allow create, update: if ownsProperty(propertyId) && isImageUnder(10);
+      allow delete: if ownsProperty(propertyId) || isAdmin();
+    }
+    // Later phases (panoramas, panoramas, receipts, ...) add rules here.
     match /{allPaths=**} {
       allow read, write: if false;
     }
   }
 }
+

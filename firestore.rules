@@ -68,6 +68,52 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- properties ----------
+    // Mirrors PropertyRules (lib/features/property/domain/property_rules.dart).
+    function isLandlord() { return isActive() && me().role == 'landlord'; }
+    function isVerifiedLandlord() { return isLandlord() && me().verificationStatus == 'verified'; }
+    function propertyProtectedTouched() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'landlordId', 'landlordName', 'landlordVerified', 'verificationStatus',
+        'verificationRejectReason', 'stats', 'createdAt'
+      ]);
+    }
+    function statusOld() { return resource.data.status; }
+    function statusNew() { return request.resource.data.status; }
+    function landlordToggle() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && ((statusOld() == 'active' && statusNew() in ['inactive', 'rented'])
+            || (statusOld() in ['inactive', 'rented'] && statusNew() == 'active'
+                && resource.data.verificationStatus == 'verified'));
+    }
+    function landlordEdit() {
+      return !propertyProtectedTouched()
+        && ((statusOld() in ['draft', 'rejected'] && statusNew() in [statusOld(), 'pending_review'])
+            || (statusOld() in ['active', 'inactive', 'rented', 'pending_review']
+                && statusNew() == 'pending_review'));
+    }
+
+    match /properties/{propertyId} {
+      // Tenants may only see active listings; owners and admins see their own / all.
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.landlordId == request.auth.uid)
+        || (signedIn() && resource.data.status == 'active');
+
+      allow create: if isVerifiedLandlord()
+        && request.resource.data.landlordId == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && request.resource.data.verificationStatus == 'unverified'
+        && request.resource.data.landlordVerified == true
+        && request.resource.data.stats == {'views': 0, 'favorites': 0, 'inquiries': 0, 'applications': 0};
+
+      allow update: if isAdmin()
+        || (isLandlord() && resource.data.landlordId == request.auth.uid
+            && (landlordToggle() || landlordEdit()));
+
+      allow delete: if isAdmin()
+        || (isLandlord() && resource.data.landlordId == request.auth.uid
+            && resource.data.status == 'draft');
+    }
     // ---------- audit log ----------
     match /audit_logs/{id} {
       allow create: if isAdmin() && request.resource.data.actorId == request.auth.uid;
@@ -81,4 +127,5 @@ service cloud.firestore {
     }
   }
 }
+
 

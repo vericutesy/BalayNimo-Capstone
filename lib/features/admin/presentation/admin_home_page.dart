@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/admin/data/admin_repository.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
+import 'package:balaynimo/features/property/presentation/property_details_page.dart';
+import 'package:balaynimo/features/property/presentation/property_providers.dart';
+import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
@@ -14,10 +17,10 @@ class AdminHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('${AppStrings.appName} · ${AppStrings.admin}'),
+          title: const Text('${AppStrings.appName} Â· ${AppStrings.admin}'),
           actions: [
             IconButton(
               tooltip: AppStrings.logout,
@@ -27,10 +30,11 @@ class AdminHomePage extends ConsumerWidget {
           ],
           bottom: const TabBar(tabs: [
             Tab(icon: Icon(Icons.verified_user_outlined), text: AppStrings.userVerification),
+            Tab(icon: Icon(Icons.home_work_outlined), text: AppStrings.listingsReview),
             Tab(icon: Icon(Icons.people_outline), text: AppStrings.userManagement),
           ]),
         ),
-        body: const TabBarView(children: [_PendingTab(), _UsersTab()]),
+        body: const TabBarView(children: [_PendingTab(), _ListingsTab(), _UsersTab()]),
       ),
     );
   }
@@ -55,7 +59,7 @@ class _PendingTab extends ConsumerWidget {
                 return ListTile(
                   leading: CircleAvatar(child: Text(_initial(u))),
                   title: Text(u.displayName),
-                  subtitle: Text('${u.role.name} · ${u.email}'),
+                  subtitle: Text('${u.role.name} Â· ${u.email}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => _ReviewPage(user: u))),
@@ -131,7 +135,7 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('${u.role.name.toUpperCase()} · ${u.email}\n${u.phoneNumber}'),
+          Text('${u.role.name.toUpperCase()} Â· ${u.email}\n${u.phoneNumber}'),
           const SizedBox(height: 16),
           FutureBuilder<List<KycDocument>>(
             future: _docs,
@@ -199,7 +203,7 @@ class _UsersTab extends ConsumerWidget {
           return ListTile(
             leading: CircleAvatar(child: Text(_initial(u))),
             title: Text(u.displayName),
-            subtitle: Text('${u.role.name} · ${u.email}'),
+            subtitle: Text('${u.role.name} Â· ${u.email}'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               VerificationChip(u.verificationStatus),
               if (!isMe && u.role != UserRole.admin)
@@ -222,6 +226,32 @@ class _UsersTab extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _ListingsTab extends ConsumerWidget {
+  const _ListingsTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(pendingListingsProvider);
+    return async.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => const Center(child: Text(AppStrings.genericError)),
+      data: (items) => items.isEmpty
+          ? const Center(child: Text(AppStrings.nothingHere))
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              itemBuilder: (context, i) => PropertyCard(
+                property: items[i],
+                showStatus: true,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => PropertyDetailsPage(propertyId: items[i].id))),
+              ),
+            ),
     );
   }
 }

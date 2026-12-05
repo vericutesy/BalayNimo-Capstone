@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -62,6 +62,18 @@ class RoleHomePage extends ConsumerWidget {
                 onTap: () => context.push('/verification'),
               ),
             ),
+          if (isLandlord)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.apartment),
+                title: const Text(AppStrings.myListings),
+                subtitle: Text(user.isVerified
+                    ? 'Create and manage your rental listings.'
+                    : AppStrings.verifyFirstToList),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/listings'),
+              ),
+            ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.person_outline),
@@ -103,3 +115,4 @@ class BlockedPage extends ConsumerWidget {
     );
   }
 }
+

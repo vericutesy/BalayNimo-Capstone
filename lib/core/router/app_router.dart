@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +7,9 @@ import 'package:balaynimo/features/auth/presentation/login_page.dart';
 import 'package:balaynimo/features/auth/presentation/register_page.dart';
 import 'package:balaynimo/features/home/presentation/role_home_page.dart';
 import 'package:balaynimo/features/profile/presentation/edit_profile_page.dart';
+import 'package:balaynimo/features/property/presentation/listing_form_page.dart';
+import 'package:balaynimo/features/property/presentation/my_listings_page.dart';
+import 'package:balaynimo/features/property/presentation/property_details_page.dart';
 import 'package:balaynimo/features/verification/presentation/verification_page.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
@@ -20,6 +23,7 @@ abstract class Routes {
   static const blocked = '/blocked';
   static const verification = '/verification';
   static const editProfile = '/profile/edit';
+  static const listings = '/listings';
 }
 
 /// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
@@ -52,6 +56,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     }
     // Role guard: only admins reach /admin; admins have no tenant/landlord home.
     if (loc.startsWith(Routes.admin) && user.role != UserRole.admin) return landing;
+    // Landlord-only area (tenants browse listings through their own routes).
+    if (loc.startsWith(Routes.listings) && user.role == UserRole.tenant) return landing;
     if (loc == Routes.home && user.role == UserRole.admin) return Routes.admin;
     return null;
   }
@@ -76,6 +82,27 @@ final routerProvider = Provider<GoRouter>((ref) {
           builder: (_, __) => const VerificationPage()),
       GoRoute(
           path: Routes.editProfile, builder: (_, __) => const EditProfilePage()),
+      GoRoute(
+        path: Routes.listings,
+        builder: (_, __) => const MyListingsPage(),
+        routes: [
+          // 'new' must be declared before ':id'.
+          GoRoute(path: 'new', builder: (_, __) => const ListingFormPage()),
+          GoRoute(
+            path: ':id',
+            builder: (_, s) => PropertyDetailsPage(propertyId: s.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, s) =>
+                    ListingFormPage(propertyId: s.pathParameters['id']),
+              ),
+            ],
+          ),
+        ],
+      ),
     ],
   );
 });
+
+
