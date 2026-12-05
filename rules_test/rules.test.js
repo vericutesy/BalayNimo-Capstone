@@ -427,3 +427,64 @@ test('notifications: owner reads, marks read and deletes; nobody creates from th
   await assertFails(setDoc(doc(as('tenant1').firestore(), 'notifications/n2'), { userId: 'tenant1', title: 'x', read: false }));
   await assertSucceeds(deleteDoc(n('tenant1')));
 });
+
+// ---------------- maintenance (Phase 10) ----------------
+const seedMaintenanceWorld = async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users/tenant1'), baseUser('tenant', { verificationStatus: 'verified' }));
+    await setDoc(doc(db, 'leases/tenant1_p1'), {
+      propertyId: 'p1', landlordId: 'land1', tenantId: 'tenant1', status: 'active',
+    });
+    await setDoc(doc(db, 'leases/tenant1_p9'), {
+      propertyId: 'p9', landlordId: 'land1', tenantId: 'tenant1', status: 'pending_signature',
+    });
+  });
+};
+
+const newRequest = (extra = {}) => ({
+  leaseId: 'tenant1_p1', propertyId: 'p1', landlordId: 'land1', tenantId: 'tenant1', tenantName: 'T',
+  category: 'plumbing', priority: 'medium', title: 'Leak', description: 'Sink leaks',
+  photos: [], status: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  ...extra,
+});
+
+test('tenant of an active lease can report an issue; others cannot', async () => {
+  await seedMaintenanceWorld();
+  const db = as('tenant1').firestore();
+  await assertSucceeds(setDoc(doc(db, 'maintenance_requests/m1'), newRequest()));
+  // lease not active, wrong landlord, forged status, too many photos
+  await assertFails(setDoc(doc(db, 'maintenance_requests/m2'), newRequest({ leaseId: 'tenant1_p9', propertyId: 'p9' })));
+  await assertFails(setDoc(doc(db, 'maintenance_requests/m3'), newRequest({ landlordId: 'land2' })));
+  await assertFails(setDoc(doc(db, 'maintenance_requests/m4'), newRequest({ status: 'resolved' })));
+  await assertFails(setDoc(doc(db, 'maintenance_requests/m5'), newRequest({ photos: [1, 2, 3, 4, 5] })));
+  await assertFails(setDoc(doc(as('land1').firestore(), 'maintenance_requests/m6'), newRequest()));
+});
+
+test('maintenance status flow: landlord progresses, tenant confirms or reopens', async () => {
+  await seedMaintenanceWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'maintenance_requests/m1'), newRequest());
+  });
+  const m = (uid) => doc(as(uid).firestore(), 'maintenance_requests/m1');
+  await assertFails(updateDoc(m('tenant1'), { status: 'resolved', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(m('land1'), { status: 'scheduled', scheduledAt: new Date(Date.now() + 86400000), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(m('land1'), { status: 'acknowledged', updatedAt: serverTimestamp() })); // backwards
+  await assertSucceeds(updateDoc(m('land1'), { status: 'resolved', resolutionNotes: 'fixed', costCentavos: 50000, resolvedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(m('tenant1'), { costCentavos: 0, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(m('tenant1'), { status: 'closed', updatedAt: serverTimestamp() }));
+});
+
+test('maintenance thread: only the two parties read and post, as themselves', async () => {
+  await seedMaintenanceWorld();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'maintenance_requests/m1'), newRequest());
+  });
+  const u = (uid, id) => doc(as(uid).firestore(), `maintenance_requests/m1/updates/${id}`);
+  await assertSucceeds(setDoc(u('land1', 'u1'), { authorId: 'land1', authorName: 'L', text: 'On my way', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(u('land1', 'u2'), { authorId: 'tenant1', authorName: 'L', text: 'spoof', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(u('land2', 'u3'), { authorId: 'land2', authorName: 'X', text: 'hi', createdAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(u('tenant1', 'u1')));
+  await assertFails(getDoc(u('land2', 'u1')));
+  await assertFails(updateDoc(u('land1', 'u1'), { text: 'edited' }));
+});

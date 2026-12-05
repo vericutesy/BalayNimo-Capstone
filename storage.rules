@@ -36,7 +36,15 @@ service firebase.storage {
       allow delete: if ownsProperty(propertyId) || isAdmin();
     }
 
-    // Later phases (, panoramas, receipts, ...) add rules here.
+    // Maintenance photos: tenant uploads under their own uid; owner and admin read.
+    // (Landlords view them through the download URL stored on the request.)
+    match /maintenance/{uid}/{requestId}/{file} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid && isImageUnder(8);
+      allow delete: if false;
+    }
+
+    // Later phases add rules here.
     match /{allPaths=**} {
       allow read, write: if false;
     }

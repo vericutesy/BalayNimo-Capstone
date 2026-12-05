@@ -303,6 +303,62 @@ service cloud.firestore {
       }
     }
 
+    // ---------- maintenance ----------
+    // Mirrors MaintenanceRules (lib/features/maintenance/domain/maintenance.dart).
+    function mOld() { return resource.data; }
+    function mNew() { return request.resource.data; }
+    function mKeys() { return mNew().diff(mOld()).affectedKeys(); }
+
+    function landlordMaintenance() {
+      return mKeys().hasOnly(['status', 'scheduledAt', 'resolutionNotes', 'costCentavos', 'resolvedAt', 'updatedAt'])
+        && ((mOld().status == 'open' && mNew().status in ['acknowledged', 'scheduled', 'in_progress', 'resolved'])
+            || (mOld().status == 'acknowledged' && mNew().status in ['scheduled', 'in_progress', 'resolved'])
+            || (mOld().status == 'scheduled' && mNew().status in ['in_progress', 'resolved'])
+            || (mOld().status == 'in_progress' && mNew().status == 'resolved'));
+    }
+    function tenantMaintenance() {
+      return mKeys().hasOnly(['status', 'resolvedAt', 'updatedAt'])
+        && ((mOld().status in ['open', 'acknowledged'] && mNew().status == 'cancelled')
+            || (mOld().status == 'resolved' && mNew().status in ['closed', 'open']));
+    }
+
+    match /maintenance_requests/{reqId} {
+      allow read: if signedIn() && (isAdmin()
+        || resource.data.tenantId == request.auth.uid
+        || resource.data.landlordId == request.auth.uid);
+
+      // Only the tenant of a live lease, and only against that lease's landlord/property.
+      allow create: if isTenant()
+        && mNew().tenantId == request.auth.uid
+        && get(/databases/$(database)/documents/leases/$(mNew().leaseId)).data.tenantId == request.auth.uid
+        && get(/databases/$(database)/documents/leases/$(mNew().leaseId)).data.status in ['active', 'renewal_requested', 'termination_requested']
+        && get(/databases/$(database)/documents/leases/$(mNew().leaseId)).data.landlordId == mNew().landlordId
+        && get(/databases/$(database)/documents/leases/$(mNew().leaseId)).data.propertyId == mNew().propertyId
+        && mNew().status == 'open'
+        && mNew().category in ['plumbing', 'electrical', 'appliance', 'structural', 'pest', 'other']
+        && mNew().priority in ['low', 'medium', 'high', 'urgent']
+        && mNew().title is string && mNew().title.size() > 0 && mNew().title.size() <= 80
+        && mNew().description is string && mNew().description.size() > 0 && mNew().description.size() <= 500
+        && mNew().photos is list && mNew().photos.size() <= 4;
+
+      allow update: if isActive() && (
+        (mOld().landlordId == request.auth.uid && landlordMaintenance())
+        || (mOld().tenantId == request.auth.uid && tenantMaintenance()));
+      allow delete: if false;
+
+      match /updates/{updateId} {
+        function parent() { return get(/databases/$(database)/documents/maintenance_requests/$(reqId)).data; }
+        allow read: if signedIn() && (isAdmin()
+          || parent().tenantId == request.auth.uid || parent().landlordId == request.auth.uid);
+        allow create: if isActive()
+          && (parent().tenantId == request.auth.uid || parent().landlordId == request.auth.uid)
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500;
+        allow update, delete: if false;
+      }
+    }
+
     // ---------- payments ----------
     // Written only by Cloud Functions (Admin SDK): createCheckout and the PayMongo webhook.
     // Clients can read their own, never write, so a paid status cannot be forged.

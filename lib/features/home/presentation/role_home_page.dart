@@ -93,6 +93,14 @@ class AccountScaffold extends ConsumerWidget {
           ),
           Card(
             child: ListTile(
+              leading: const Icon(Icons.build_outlined),
+              title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/maintenance'),
+            ),
+          ),
+          Card(
+            child: ListTile(
               leading: const Icon(Icons.receipt_long_outlined),
               title: Text(isLandlord ? 'Payments received' : 'Payment history'),
               trailing: const Icon(Icons.chevron_right),

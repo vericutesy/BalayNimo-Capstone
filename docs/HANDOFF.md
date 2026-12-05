@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 9 (untested). Update this file at the end of every phase._
+_Last updated: Phase 10 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 9 done in code: payments (PayMongo test mode via Cloud Functions).** Next: Phase 10 (Maintenance).
+**Phase 10 done in code: maintenance requests.** Next: Phase 11 (Predictive maintenance).
 
 | Phase | Status |
 |---|---|
@@ -19,6 +19,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 7 Matching engine | code written, untested |
 | 8 Applications, visits, leases | code written, untested |
 | 9 Payments | code written, untested |
+| 10 Maintenance | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -90,8 +91,16 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - **Setup you must do (no keys are in the repo):** create a PayMongo **test** account; `cd functions && npm install`; `firebase functions:secrets:set PAYMONGO_SECRET_KEY` (sk_test_...) and `PAYMONGO_WEBHOOK_SECRET`; copy `functions/.env.example` to `functions/.env` and set the success/cancel URLs; `firebase deploy --only functions,firestore`; in the PayMongo dashboard register a webhook for event `checkout_session.payment.paid` pointing at the deployed `paymongoWebhook` URL and use its signing secret. Android: add `<queries>` for `https` VIEW intents to the manifest if the checkout link does not open (url_launcher requirement on Android 11+).
 - Known gaps: PayMongo min charge is PHP 20. Payouts to landlords are not modelled (the platform only records that the tenant paid; in test mode no real money moves). Receipts are on-screen, no PDF/BIR. No refunds or partial payments. Payment methods are GCash and Maya only (PayMongo `paymaya` = Maya). Late-fee policy is global, not per lease.
 
+### What Phase 10 added
+- `features/maintenance/**`: tenant **Report an issue** (category, priority, title, description, up to 4 photos) against a live lease; landlord sees requests on their properties. Status flow `open -> acknowledged -> scheduled -> in_progress -> resolved`, tenant then **confirms** (closed) or **reopens**; tenant can cancel before work starts. Landlord can schedule a visit date/time and enter resolution notes and an optional repair cost. Per-request **updates thread** (comments by either party). Priority drives a target resolution time (urgent 24 h, high 72 h, medium 7 d, low 14 d) and requests past target are flagged.
+- Pure-Dart `MaintenanceRules` (transitions, SLA, resolution-time average, counts by category, validation) mirrored by Firestore rules. `costCentavos`, `category`, `resolvedAt` are stored on purpose: Phase 11 (predictive) and Phase 14 (analytics) read them.
+- Data: `maintenance_requests/{id}` (+ `updates` subcollection), photos at `maintenance/{tenantUid}/{requestId}/{n}.jpg` (8 MB image limit). Account tab got **Maintenance** for both roles. Two new indexes (tenantId / landlordId + updatedAt desc): deploy them.
+- Tests: `maintenance_rules_test.dart` + 3 emulator cases (create guards, status flow, thread).
+- Known gaps: no push when status changes (Phase 12). The landlord sees photos through the stored download URL (not a Storage read rule). Photos cannot be added after creation. No vendor/contractor directory.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-9:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-10:
+- Phase 10 manual path: tenant with an active lease: Account, Maintenance, Report an issue with a photo; landlord: Acknowledge, Schedule a visit, Start work, Mark as resolved with cost; post a comment from each side; tenant confirms (or reopens). Try cancelling after work started (button gone) and reporting without an active lease (blocked).
 - Phase 9 manual path (needs the setup above): with an active lease, tenant opens Lease then **Payments and receipts**, taps Pay on the deposit, completes the PayMongo **test** checkout (GCash/Maya test flow), returns: the row flips to Paid with a receipt; landlord sees it in Payments received; try paying the same item again (blocked), a month inside the lease, and watch a past-due month show Overdue with the late fee. Run `cd functions && npm test` for the pure logic.
 - Phase 8 manual path: tenant (verified) opens an active listing, **Apply to rent**; landlord sees it in Applications received with the match score, proposes a visit, tenant confirms; landlord approves, **Create lease**, both sign (lease turns Active); tenant requests termination and landlord accepts; add a move-in inspection and have the other user acknowledge it. Try applying twice (blocked), unverified tenant (prompted to verify), withdrawing and re-applying.
 - Phase 7 manual path: as tenant open Account, My preferences, set budget/occupants/pets and a preferred place, save; Explore should show match badges and offer Best match sort; open a listing to see the breakdown; set a budget far below the rent and confirm the warning and a low score.
