@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 13 (untested). Update this file at the end of every phase._
+_Last updated: Phase 14 (untested). Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 13 done in code: reviews, trust scores, appeals.** Next: Phase 14 (Analytics dashboard).
+**Phase 14 done in code: landlord analytics dashboard.** Next: Phase 15 (Admin panel).
 
 | Phase | Status |
 |---|---|
@@ -23,6 +23,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 11 Predictive maintenance | code written, untested |
 | 12 Messaging and notifications | code written, untested |
 | 13 Reviews and trust scores | code written, untested |
+| 14 Analytics dashboard | code written, untested |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -129,8 +130,16 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `functions/test/trust.test.ts`, `test/review_rules_test.dart`, 6 emulator cases.
 - Known gaps: no review edit/reply, no photo evidence on appeals, no notification when you are reviewed. Weights are hand-set and should be reviewed with pilot data. Needs functions deployed (Blaze); until then scores stay empty and the match card uses its fallback.
 
+### What Phase 14 added
+- **Landlord dashboard (`features/analytics/**`, Account tab, Analytics):** income this month and last 12 months, a 12-month income bar chart, occupancy (listings with a live lease / active + rented listings), collection rate (rent months already past due that are paid or covered by advance), overdue rent with late fees and number of tenants, leases ending within 60 days, repair stats (open, past target, average time to resolve, share fixed within target, 12-month repair cost, requests by category), listing funnel (views, saves, inquiries, applications, approved, leased, with conversion rates) and a per-listing table.
+- **No new Firestore reads or rules:** the screen combines the landlord streams the app already has (`myLeasesProvider`, `myPaymentsProvider`, `myMaintenanceProvider`, `myApplicationsProvider`, `myListingsProvider`). All maths is in the pure `LandlordAnalytics.compute` / `AnalyticsRules` (reuses `PaymentRules.buildSchedule`, `MaintenanceRules`), so it matches what tenants and landlords see elsewhere. `/analytics` is landlord-only in the router.
+- **Charts are hand-drawn widgets** (`BarChartCard`, progress bars), so there is no new package to install. Swap in `fl_chart` later if richer charts are wanted.
+- Tests: `test/analytics_test.dart` (income windowing across year boundaries, occupancy, overdue plus late fee, collection rate, advance coverage, expiring leases, repair stats and cost window, funnel, empty states).
+- Known gaps: income counts payments by the month they were paid (cash basis), not by rent period; there is no date-range picker or CSV export; view counters depend on the listing stats already kept by Phase 3-4; computed on the device, so a landlord with thousands of records would want server-side aggregates.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-13:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-14:
+- Phase 14 manual path: as a landlord with a lease, a paid rent and a repair request, open Account, Analytics: check income tiles against the Payments received list, mark a repair resolved with a cost and watch the repair tiles change, leave a month unpaid past the grace period and see it under Overdue rent. A brand-new landlord should see zeros and dashes, not errors.
 - Phase 13 manual path: with an active lease older than 30 days (set `startDate` back in the console), tenant opens the lease, **Rate your landlord**; landlord opens the lease, rates the tenant and then appeals the tenant's review; check Account, My reputation on both sides. Tenant opens the listing and sees the landlord rating card. With functions deployed, watch `users/{landlord}.trustScore` update. Run `cd functions && npm test`.
 - Phase 12 manual path: tenant opens a listing and taps **Message the landlord**, sends a message; landlord sees an unread dot in Messages and a bell notification (push on a real device with deployed functions); reply and check the unread marker clears. Apply to a listing and watch the landlord notification, approve it and watch the tenant's. Run `cd functions && npm test`.
 - Phase 11 manual path: as landlord turn on **Maintenance insights**; have a tenant file 3 plumbing requests on one property (resolve two quickly) and watch an alert appear with reasons within seconds (deployed functions required); dismiss it, file another and see it return only if the risk rose enough. Run `cd functions && npm test`.

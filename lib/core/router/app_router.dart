@@ -19,6 +19,7 @@ import 'package:balaynimo/features/predictive/presentation/insights_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_details_page.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_page.dart';
 import 'package:balaynimo/features/payments/presentation/payments_page.dart';
+import 'package:balaynimo/features/analytics/presentation/analytics_page.dart';
 import 'package:balaynimo/features/reviews/presentation/my_reputation_page.dart';
 import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/features/profile/presentation/edit_profile_page.dart';
@@ -51,6 +52,7 @@ abstract class Routes {
   static const chat = '/chat';
   static const notifications = '/notifications';
   static const reputation = '/reputation';
+  static const analytics = '/analytics';
   static const landlordReviews = '/landlord-reviews';
 }
 
@@ -89,6 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         user.role == UserRole.tenant) {
       return landing;
     }
+    if (loc == Routes.analytics && user.role != UserRole.landlord) return landing;
     if (loc == Routes.home && user.role == UserRole.admin) return Routes.admin;
     return null;
   }
@@ -135,6 +138,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: Routes.payments, builder: (_, __) => const PaymentHistoryPage()),
       GoRoute(path: Routes.insights, builder: (_, __) => const InsightsPage()),
       GoRoute(path: Routes.reputation, builder: (_, __) => const MyReputationPage()),
+      GoRoute(path: Routes.analytics, builder: (_, __) => const AnalyticsPage()),
       GoRoute(
         path: '${Routes.landlordReviews}/:id',
         builder: (_, s) => LandlordReviewsPage(
