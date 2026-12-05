@@ -1,0 +1,30 @@
+name: balaynimo
+description: BalayNimo - mobile house rental finder and landlord-tenant management system with 3D panoramic viewing.
+publish_to: "none"
+version: 0.2.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+# Version constraints are intentionally "any" so `flutter pub get` resolves the
+# newest set compatible with your installed Flutter. After the first successful
+# run, execute `flutter pub upgrade --tighten` to pin caret ranges.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: any
+  go_router: any
+  firebase_core: any
+  firebase_auth: any
+  cloud_firestore: any
+  firebase_storage: any
+  image_picker: any
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:balaynimo/core/l10n/app_strings.dart';
+import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
+import 'package:balaynimo/shared/domain/app_user.dart';
+import 'package:balaynimo/shared/providers/firebase_providers.dart';
+
+/// Account hub for tenants and landlords. Later phases add the discovery,
+/// listings, applications and other role features alongside these entries.
+class RoleHomePage extends ConsumerWidget {
+  const RoleHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider).valueOrNull;
+    if (user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final isLandlord = user.role == UserRole.landlord;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(isLandlord ? 'Landlord dashboard' : 'Find a home'),
+        actions: [
+          IconButton(
+            tooltip: AppStrings.logout,
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text('Hello, ${user.displayName}',
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Align(
+              alignment: Alignment.centerLeft,
+              child: VerificationChip(user.verificationStatus)),
+          const SizedBox(height: 20),
+          if (!user.isVerified)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: const Text(AppStrings.verification),
+                subtitle: Text(switch (user.verificationStatus) {
+                  VerificationStatus.pending =>
+                    'Your documents are being reviewed.',
+                  VerificationStatus.rejected =>
+                    'Your submission was rejected. Tap to resubmit.',
+                  _ => isLandlord
+                      ? 'Verify to publish listings.'
+                      : 'Verify to apply for rentals.',
+                }),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/verification'),
+              ),
+            ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: const Text(AppStrings.editProfile),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/profile/edit'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BlockedPage extends ConsumerWidget {
+  const BlockedPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.block, size: 56),
+              const SizedBox(height: 16),
+              const Text(AppStrings.accountSuspended, textAlign: TextAlign.center),
+              const SizedBox(height: 24),
+              OutlinedButton(
+                onPressed: () => ref.read(authRepositoryProvider).signOut(),
+                child: const Text(AppStrings.logout),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

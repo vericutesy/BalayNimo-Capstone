@@ -1,0 +1,138 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:balaynimo/core/error/failure.dart';
+import 'package:balaynimo/shared/domain/app_user.dart';
+import 'package:balaynimo/shared/providers/firebase_providers.dart';
+
+class KycDocument {
+  const KycDocument({required this.docType, required this.url});
+  final String docType;
+  final String url;
+}
+
+abstract class AdminRepository {
+  Stream<List<AppUser>> watchPendingVerifications();
+  Stream<List<AppUser>> watchUsers();
+  Future<List<KycDocument>> loadDocuments(String uid);
+  Future<void> reviewVerification({
+    required String uid,
+    required String adminUid,
+    required bool approve,
+    String? reason,
+  });
+  Future<void> setAccountStatus(String uid, AccountStatus status);
+}
+
+class AdminRepositoryImpl implements AdminRepository {
+  AdminRepositoryImpl(this._db, this._storage);
+  final FirebaseFirestore _db;
+  final FirebaseStorage _storage;
+
+  @override
+  Stream<List<AppUser>> watchPendingVerifications() => _db
+      .collection('users')
+      .where('verificationStatus', isEqualTo: VerificationStatus.pending.name)
+      .orderBy('createdAt')
+      .snapshots()
+      .map((s) => s.docs.map(AppUser.fromDoc).toList());
+
+  @override
+  Stream<List<AppUser>> watchUsers() => _db
+      .collection('users')
+      .orderBy('createdAt', descending: true)
+      .limit(200)
+      .snapshots()
+      .map((s) => s.docs.map(AppUser.fromDoc).toList());
+
+  @override
+  Future<List<KycDocument>> loadDocuments(String uid) async {
+    try {
+      final snap = await _db
+          .collection('documents')
+          .where('ownerId', isEqualTo: uid)
+          .where('relatedType', isEqualTo: 'user')
+          .get();
+      return Future.wait(snap.docs.map((d) async {
+        final data = d.data();
+        final url =
+            await _storage.ref(data['storagePath'] as String).getDownloadURL();
+        return KycDocument(docType: data['docType'] as String, url: url);
+      }));
+    } catch (e) {
+      throw Failure.from(e);
+    }
+  }
+
+  @override
+  Future<void> reviewVerification({
+    required String uid,
+    required String adminUid,
+    required bool approve,
+    String? reason,
+  }) async {
+    try {
+      final docs = await _db
+          .collection('documents')
+          .where('ownerId', isEqualTo: uid)
+          .where('relatedType', isEqualTo: 'user')
+          .get();
+      final batch = _db.batch();
+      final status = approve ? 'approved' : 'rejected';
+      for (final d in docs.docs) {
+        batch.update(d.reference, {
+          'verification': {
+            'status': status,
+            'reviewedBy': adminUid,
+            'reviewedAt': FieldValue.serverTimestamp(),
+            if (!approve) 'reason': reason,
+          },
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      batch.update(_db.collection('users').doc(uid), {
+        'verificationStatus':
+            (approve ? VerificationStatus.verified : VerificationStatus.rejected)
+                .name,
+        if (!approve) 'verificationRejectReason': reason,
+        if (approve) 'verificationRejectReason': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      batch.set(_db.collection('audit_logs').doc(), {
+        'actorId': adminUid,
+        'action': approve ? 'verification_approved' : 'verification_rejected',
+        'target': 'users/$uid',
+        'at': FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (e) {
+      throw Failure.from(e);
+    }
+  }
+
+  @override
+  Future<void> setAccountStatus(String uid, AccountStatus status) async {
+    try {
+      await _db.collection('users').doc(uid).update({
+        'accountStatus': status.name,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Failure.from(e);
+    }
+  }
+}
+
+final adminRepositoryProvider = Provider<AdminRepository>((ref) {
+  return AdminRepositoryImpl(
+    ref.watch(firestoreProvider),
+    ref.watch(firebaseStorageProvider),
+  );
+});
+
+final pendingVerificationsProvider = StreamProvider<List<AppUser>>(
+    (ref) => ref.watch(adminRepositoryProvider).watchPendingVerifications());
+
+final allUsersProvider = StreamProvider<List<AppUser>>(
+    (ref) => ref.watch(adminRepositoryProvider).watchUsers());

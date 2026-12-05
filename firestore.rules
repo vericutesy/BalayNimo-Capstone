@@ -1,0 +1,84 @@
+﻿rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'admin';
+    }
+    function isActive() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().accountStatus == 'active';
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Self-registration: tenant or landlord only, always starts unverified/active.
+      allow create: if isOwner(uid)
+        && request.resource.data.role in ['tenant', 'landlord']
+        && request.resource.data.verificationStatus == 'unverified'
+        && request.resource.data.accountStatus == 'active'
+        && request.resource.data.email == request.auth.token.email.lower();
+
+      allow update: if isAdmin()
+        // profile edit
+        || (isOwner(uid) && isActive()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['displayName', 'phoneNumber', 'address', 'emergencyContact', 'updatedAt']))
+        // submit KYC for review
+        || (isOwner(uid) && isActive()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['verificationStatus', 'verificationRejectReason', 'updatedAt'])
+            && request.resource.data.verificationStatus == 'pending'
+            && resource.data.verificationStatus in ['unverified', 'rejected']);
+
+      allow delete: if false;
+    }
+
+    // ---------- documents (KYC and later lease/receipt metadata) ----------
+    match /documents/{docId} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == resource.data.ownerId)
+        || (signedIn() && request.auth.uid in resource.data.visibleTo);
+
+      // Owners may create/replace their own KYC records, always as 'pending'.
+      allow create: if isActive() && !isAdmin()
+        && request.resource.data.ownerId == request.auth.uid
+        && docId.matches(request.auth.uid + '_.*')
+        && request.resource.data.relatedType == 'user'
+        && request.resource.data.verification.status == 'pending';
+
+      allow update: if isAdmin()
+        || (isActive()
+            && resource.data.ownerId == request.auth.uid
+            && resource.data.verification.status != 'approved'
+            && request.resource.data.ownerId == request.auth.uid
+            && request.resource.data.relatedType == 'user'
+            && request.resource.data.verification.status == 'pending');
+      allow delete: if false;
+    }
+
+    // ---------- audit log ----------
+    match /audit_logs/{id} {
+      allow create: if isAdmin() && request.resource.data.actorId == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Everything else is closed until its phase adds explicit rules.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

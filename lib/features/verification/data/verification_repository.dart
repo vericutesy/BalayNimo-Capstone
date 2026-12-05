@@ -1,0 +1,84 @@
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:balaynimo/core/error/failure.dart';
+import 'package:balaynimo/shared/domain/app_user.dart';
+import 'package:balaynimo/shared/providers/firebase_providers.dart';
+
+enum KycDocType {
+  governmentId('government_id'),
+  selfie('selfie'),
+  ownershipProof('business_permit');
+
+  const KycDocType(this.key);
+  final String key;
+}
+
+/// Document types required per role.
+List<KycDocType> requiredDocsFor(UserRole role) => role == UserRole.landlord
+    ? [KycDocType.governmentId, KycDocType.selfie, KycDocType.ownershipProof]
+    : [KycDocType.governmentId, KycDocType.selfie];
+
+abstract class VerificationRepository {
+  /// Uploads each document (JPEG bytes) and moves the user to `pending`.
+  Future<void> submit({
+    required String uid,
+    required Map<KycDocType, Uint8List> files,
+  });
+}
+
+class VerificationRepositoryImpl implements VerificationRepository {
+  VerificationRepositoryImpl(this._db, this._storage);
+  final FirebaseFirestore _db;
+  final FirebaseStorage _storage;
+
+  @override
+  Future<void> submit({
+    required String uid,
+    required Map<KycDocType, Uint8List> files,
+  }) async {
+    try {
+      final batch = _db.batch();
+      for (final entry in files.entries) {
+        final path = 'kyc/$uid/${entry.key.key}.jpg';
+        final ref = _storage.ref(path);
+        await ref.putData(
+          entry.value,
+          SettableMetadata(contentType: 'image/jpeg'),
+        );
+        batch.set(_db.collection('documents').doc('${uid}_${entry.key.key}'), {
+          'ownerId': uid,
+          'relatedType': 'user',
+          'relatedId': uid,
+          'docType': entry.key.key,
+          'storageBucket': 'firebase',
+          'storagePath': path,
+          'mimeType': 'image/jpeg',
+          'sizeBytes': entry.value.length,
+          'verification': {'status': 'pending'},
+          'visibleTo': [uid],
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      batch.update(_db.collection('users').doc(uid), {
+        'verificationStatus': VerificationStatus.pending.name,
+        'verificationRejectReason': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (e) {
+      throw Failure.from(e);
+    }
+  }
+}
+
+final verificationRepositoryProvider = Provider<VerificationRepository>((ref) {
+  return VerificationRepositoryImpl(
+    ref.watch(firestoreProvider),
+    ref.watch(firebaseStorageProvider),
+  );
+});

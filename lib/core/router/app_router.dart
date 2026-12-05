@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:balaynimo/features/admin/presentation/admin_home_page.dart';
+import 'package:balaynimo/features/auth/presentation/login_page.dart';
+import 'package:balaynimo/features/auth/presentation/register_page.dart';
+import 'package:balaynimo/features/home/presentation/role_home_page.dart';
+import 'package:balaynimo/features/profile/presentation/edit_profile_page.dart';
+import 'package:balaynimo/features/verification/presentation/verification_page.dart';
+import 'package:balaynimo/shared/domain/app_user.dart';
+import 'package:balaynimo/shared/providers/firebase_providers.dart';
+
+abstract class Routes {
+  static const splash = '/splash';
+  static const login = '/login';
+  static const register = '/register';
+  static const home = '/home';
+  static const admin = '/admin';
+  static const blocked = '/blocked';
+  static const verification = '/verification';
+  static const editProfile = '/profile/edit';
+}
+
+/// Bridges Riverpod auth/profile state to GoRouter's refresh mechanism.
+class _RouterRefresh extends ChangeNotifier {
+  _RouterRefresh(Ref ref) {
+    ref.listen<AsyncValue<AppUser?>>(currentUserProvider, (_, __) => notifyListeners());
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = _RouterRefresh(ref);
+  ref.onDispose(refresh.dispose);
+
+  String? redirect(BuildContext context, GoRouterState state) {
+    final auth = ref.read(currentUserProvider);
+    final loc = state.matchedLocation;
+
+    if (auth.isLoading && !auth.hasValue) return Routes.splash;
+    final user = auth.valueOrNull;
+    final isAuthRoute = loc == Routes.login || loc == Routes.register;
+
+    if (user == null) {
+      return isAuthRoute ? null : Routes.login;
+    }
+    if (!user.isActive) return loc == Routes.blocked ? null : Routes.blocked;
+
+    final landing = user.role == UserRole.admin ? Routes.admin : Routes.home;
+    if (isAuthRoute || loc == Routes.splash || loc == Routes.blocked) {
+      return landing;
+    }
+    // Role guard: only admins reach /admin; admins have no tenant/landlord home.
+    if (loc.startsWith(Routes.admin) && user.role != UserRole.admin) return landing;
+    if (loc == Routes.home && user.role == UserRole.admin) return Routes.admin;
+    return null;
+  }
+
+  return GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: redirect,
+    routes: [
+      GoRoute(
+        path: Routes.splash,
+        builder: (_, __) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(path: Routes.login, builder: (_, __) => const LoginPage()),
+      GoRoute(path: Routes.register, builder: (_, __) => const RegisterPage()),
+      GoRoute(path: Routes.home, builder: (_, __) => const RoleHomePage()),
+      GoRoute(path: Routes.admin, builder: (_, __) => const AdminHomePage()),
+      GoRoute(path: Routes.blocked, builder: (_, __) => const BlockedPage()),
+      GoRoute(
+          path: Routes.verification,
+          builder: (_, __) => const VerificationPage()),
+      GoRoute(
+          path: Routes.editProfile, builder: (_, __) => const EditProfilePage()),
+    ],
+  );
+});
