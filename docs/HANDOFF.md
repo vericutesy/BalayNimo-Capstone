@@ -1,12 +1,12 @@
 ﻿# BalayNimo Handoff
 
-_Last updated: Phase 15 (untested). Update this file at the end of every phase._
+_Last updated: Phase 16 (untested). All 16 phases are now written._ Update this file at the end of every phase._
 
 ## Git status
 Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No remote is configured; add your own with `git remote add origin <url>` and push from your own laptop.
 
 ## Current phase
-**Phase 15 done in code: admin panel (overview, moderation, transactions).** Next: Phase 16 (testing, deployment, capstone docs).
+**Phase 16 done: testing, deployment and capstone documents. All 16 phases are written; nothing has been compiled or run yet.** Next: the first real build (see "First run checklist" below), then fill in `docs/TEST_PLAN.md` with real results.
 
 | Phase | Status |
 |---|---|
@@ -25,6 +25,7 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 | 13 Reviews and trust scores | code written, untested |
 | 14 Analytics dashboard | code written, untested |
 | 15 Admin panel | code written, untested |
+| 16 Testing, deployment, docs | written (nothing executed) |
 
 ### What Phase 3 added
 - `features/property/**`: entity + `PropertyRules` (readiness checks, status transitions), mapper, repository (Firestore + Storage photo upload), providers, My Listings, create/edit form, details page (owner and admin actions).
@@ -149,8 +150,22 @@ Committed locally on branch `main` at `C:\dev\balaynimo`. **Not pushed.** No rem
 - Tests: `functions/test/fraud.test.ts`, `test/moderation_test.dart`, 6 new emulator cases (plus the tightened appeal-resolution case).
 - Known gaps: no automatic takedown, no user-facing report status or appeal for the reporter, no email/push to admins when a flag appears (they see the Overview banner), a report-based flag overwrites the signals of an earlier listing-based flag on the same target. Fraud thresholds are hand-set and should be tuned with pilot data. Needs functions deployed (Blaze) for flags; reports and the rest work without.
 
+### What Phase 16 added
+- `docs/TEST_PLAN.md`: ISO/IEC 25010 test plan (characteristics, measures, targets, empty result columns), 12 system tests, security checks, defect log template.
+- `docs/RELEASE_GUIDE.md`: Firebase setup and deploy order (rules, indexes, secrets, functions), PayMongo test webhook, Android checklist, signing key, build commands, smoke test, rollback.
+- `docs/USER_MANUAL.md`: tenant, landlord and admin guides, troubleshooting, privacy summary.
+- `docs/CAPSTONE_NOTES.md`: chapter map, objectives to features, the algorithms with their weights, security talking points, limitations, future work, demo script.
+- `.github/workflows/ci.yml`: analyze and unit tests, functions build and tests, rules tests on the emulator. Needs no secrets. It only runs if you host the repo on GitHub.
+- `integration_test/app_test.dart`: smoke test against the local emulators (`integration_test` added to dev dependencies, auth emulator added to `firebase.json`). Full journeys are listed in the test plan, not yet automated.
+
+### First run checklist (do this before anything else)
+1. Follow "Set up on a new machine" below, then `flutter pub get`, `flutter analyze`. Expect compile errors; fix them phase by phase (the commit log is one commit per phase).
+2. `flutter test`, `cd functions && npm install && npm test`, `npm install && npm test` for rules. Fix failures (the tests were only traced by hand).
+3. Deploy rules and indexes to a throwaway Firebase project, then functions; run the smoke test in `docs/RELEASE_GUIDE.md` section 8.
+4. Fill `docs/TEST_PLAN.md` with measured results.
+
 ## Untested
-Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-15:
+Nothing has been compiled or run (no Flutter on the dev machine). Phases 2-16:
 - Phase 15 manual path: as tenant open a listing, **Report this listing**; as admin open Moderation and resolve it with a note (check `audit_logs`); submit a listing whose description says "reservation fee, text 0917 123 4567" with a very low rent and see a fraud flag (functions deployed); as landlord appeal a review, then as admin hide it and confirm the trust score recalculates; open Payments and Overview and compare the totals with the Firestore console. Run `cd functions && npm test`.
 - Phase 14 manual path: as a landlord with a lease, a paid rent and a repair request, open Account, Analytics: check income tiles against the Payments received list, mark a repair resolved with a cost and watch the repair tiles change, leave a month unpaid past the grace period and see it under Overdue rent. A brand-new landlord should see zeros and dashes, not errors.
 - Phase 13 manual path: with an active lease older than 30 days (set `startDate` back in the console), tenant opens the lease, **Rate your landlord**; landlord opens the lease, rates the tenant and then appeals the tenant's review; check Account, My reputation on both sides. Tenant opens the listing and sees the landlord rating card. With functions deployed, watch `users/{landlord}.trustScore` update. Run `cd functions && npm test`.
