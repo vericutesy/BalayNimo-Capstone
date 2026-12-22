@@ -51,7 +51,11 @@ class AccountScaffold extends ConsumerWidget {
           IconButton(
             tooltip: AppStrings.logout,
             icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: () async {
+              if (await confirmLogout(context)) {
+                ref.read(authRepositoryProvider).signOut();
+              }
+            },
           ),
         ],
       ),
@@ -101,7 +105,8 @@ class AccountScaffold extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.assignment_outlined),
-              title: Text(isLandlord ? 'Applications received' : 'My applications'),
+              title: Text(
+                  isLandlord ? 'Applications received' : 'My applications'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/applications'),
             ),
@@ -119,7 +124,8 @@ class AccountScaffold extends ConsumerWidget {
               child: ListTile(
                 leading: const Icon(Icons.insights_outlined),
                 title: const Text('Analytics'),
-                subtitle: const Text('Income, occupancy, repairs and listing funnel'),
+                subtitle:
+                    const Text('Income, occupancy, repairs and listing funnel'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/analytics'),
               ),
@@ -183,7 +189,8 @@ class _InsightsTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled =
-        ref.watch(currentUserProvider).valueOrNull?.predictiveMaintenance ?? false;
+        ref.watch(currentUserProvider).valueOrNull?.predictiveMaintenance ??
+            false;
     final alerts = enabled ? ref.watch(myAlertsProvider).valueOrNull : null;
     final active = alerts == null ? 0 : AlertRules.activeCount(alerts);
     return Card(
@@ -195,7 +202,9 @@ class _InsightsTile extends ConsumerWidget {
         ),
         title: const Text('Maintenance insights'),
         subtitle: Text(enabled
-            ? (active == 0 ? 'No risks detected.' : '$active property risk${active == 1 ? '' : 's'} to review.')
+            ? (active == 0
+                ? 'No risks detected.'
+                : '$active property risk${active == 1 ? '' : 's'} to review.')
             : 'Optional: predict repairs before they happen.'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.push('/insights'),
@@ -218,7 +227,8 @@ class BlockedPage extends ConsumerWidget {
             children: [
               const Icon(Icons.block, size: 56),
               const SizedBox(height: 16),
-              const Text(AppStrings.accountSuspended, textAlign: TextAlign.center),
+              const Text(AppStrings.accountSuspended,
+                  textAlign: TextAlign.center),
               const SizedBox(height: 24),
               OutlinedButton(
                 onPressed: () => ref.read(authRepositoryProvider).signOut(),
@@ -232,7 +242,6 @@ class BlockedPage extends ConsumerWidget {
   }
 }
 
-
 /// `/home`: tenants get the bottom-nav shell, landlords the account hub.
 class RoleHomePage extends ConsumerWidget {
   const RoleHomePage({super.key});
@@ -243,7 +252,8 @@ class RoleHomePage extends ConsumerWidget {
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    ref.watch(pushSetupProvider); // registers this device for push notifications
+    ref.watch(
+        pushSetupProvider); // registers this device for push notifications
     return user.role == UserRole.tenant
         ? const TenantShell(account: AccountScaffold())
         : const AccountScaffold();

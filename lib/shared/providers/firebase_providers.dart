@@ -12,15 +12,17 @@ final firestoreProvider =
 final firebaseStorageProvider =
     Provider<FirebaseStorage>((ref) => FirebaseStorage.instance);
 
+final _authStateProvider = StreamProvider<User?>(
+    (ref) => ref.watch(firebaseAuthProvider).authStateChanges());
+
 /// Emits the signed-in user's profile document, or null when signed out.
-/// Re-emits live when the document changes (e.g. admin approves verification).
 final currentUserProvider = StreamProvider<AppUser?>((ref) {
-  final auth = ref.watch(firebaseAuthProvider);
+  final auth = ref.watch(_authStateProvider);
   final db = ref.watch(firestoreProvider);
-  return auth.authStateChanges().asyncExpand((fbUser) {
-    if (fbUser == null) return Stream<AppUser?>.value(null);
-    return db.collection('users').doc(fbUser.uid).snapshots().map(
-          (snap) => snap.exists ? AppUser.fromDoc(snap) : null,
-        );
-  });
+  if (auth.isLoading) return const Stream.empty();
+  final fbUser = auth.valueOrNull;
+  if (fbUser == null) return Stream.value(null);
+  return db.collection('users').doc(fbUser.uid).snapshots().map(
+        (snap) => snap.exists ? AppUser.fromDoc(snap) : null,
+      );
 });
