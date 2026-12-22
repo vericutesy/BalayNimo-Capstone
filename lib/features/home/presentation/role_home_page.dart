@@ -72,6 +72,16 @@ class AccountScaffold extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: VerificationChip(user.verificationStatus)),
           const SizedBox(height: 20),
+          if (!isLandlord)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.apartment),
+                title: const Text('Become a Landlord'),
+                subtitle: const Text('Apply to list your property'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/landlord-apply'),
+              ),
+            ),
           if (!user.isVerified)
             Card(
               child: ListTile(

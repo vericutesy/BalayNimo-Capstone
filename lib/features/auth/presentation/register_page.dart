@@ -22,7 +22,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _phone = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  UserRole _role = UserRole.tenant;
   bool _busy = false;
   bool _obscure = true;
 
@@ -42,7 +41,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             password: _password.text,
             displayName: _name.text,
             phoneNumber: Validators.normalizePhone(_phone.text),
-            role: _role,
+            role: UserRole.tenant,
           );
     });
     // On success the router redirects to the role home.
@@ -66,24 +65,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(AppStrings.iAmA,
-                        style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    SegmentedButton<UserRole>(
-                      segments: const [
-                        ButtonSegment(
-                            value: UserRole.tenant,
-                            label: Text(AppStrings.tenant),
-                            icon: Icon(Icons.person_search)),
-                        ButtonSegment(
-                            value: UserRole.landlord,
-                            label: Text(AppStrings.landlord),
-                            icon: Icon(Icons.apartment)),
-                      ],
-                      selected: {_role},
-                      onSelectionChanged: (s) => setState(() => _role = s.first),
-                    ),
-                    const SizedBox(height: 20),
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
