@@ -30,6 +30,17 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
   final Map<KycDocType, Uint8List> _files = {};
   bool _busy = false;
 
+  String? _idType;
+  static const _idTypes = [
+    'Philippine National ID (PhilSys)',
+    'Passport',
+    "Driver's License",
+    'UMID',
+    'PRC ID',
+    "Voter's ID",
+    'Postal ID',
+  ];
+
   Future<void> _pick(KycDocType type, ImageSource source) async {
     final x = await _picker.pickImage(
       source: type == KycDocType.selfie ? ImageSource.camera : source,
@@ -77,7 +88,7 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     final ok = await runGuarded(context, (b) => setState(() => _busy = b), () {
       return ref
           .read(verificationRepositoryProvider)
-          .submit(uid: user.uid, files: Map.of(_files));
+          .submit(uid: user.uid, idType: _idType!, files: Map.of(_files));
     });
     if (ok && mounted) {
       showMessage(context, 'Submitted. An admin will review your documents.');
@@ -94,7 +105,7 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     final required = requiredDocsFor(user.role);
     final canEdit = user.verificationStatus == VerificationStatus.unverified ||
         user.verificationStatus == VerificationStatus.rejected;
-    final ready = required.every(_files.containsKey);
+    final ready = _idType != null && required.every(_files.containsKey);
 
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.verification)),
@@ -131,6 +142,18 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
             ),
           ),
           const SizedBox(height: 20),
+          DropdownButtonFormField<String>(
+            initialValue: _idType,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Type of valid ID'),
+            items: [
+              for (final t in _idTypes)
+                DropdownMenuItem(value: t, child: Text(t)),
+            ],
+            onChanged:
+                canEdit && !_busy ? (v) => setState(() => _idType = v) : null,
+          ),
+          const SizedBox(height: 14),
           for (final type in required) ...[
             _DocTile(
               label: _label(type),

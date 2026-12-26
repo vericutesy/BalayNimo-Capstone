@@ -8,8 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:balaynimo/core/router/app_router.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
-/// Registers this device for push (FCM) and routes notification taps.
-/// Tokens live in `users/{uid}/fcm_tokens/{token}`; Cloud Functions send to them.
 class PushService {
   PushService(this._db, this._messaging);
   final FirebaseFirestore _db;
@@ -31,9 +29,11 @@ class PushService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
+    // ignore: deprecated_member_use
     final token = await _messaging.getToken();
     if (token != null) await save(token);
     await _refreshSub?.cancel();
+    // ignore: deprecated_member_use
     _refreshSub = _messaging.onTokenRefresh.listen(save);
   }
 

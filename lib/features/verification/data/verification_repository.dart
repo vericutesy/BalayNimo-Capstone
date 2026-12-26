@@ -31,6 +31,7 @@ abstract class VerificationRepository {
   /// Uploads each document (JPEG bytes) and moves the user to `pending`.
   Future<void> submit({
     required String uid,
+    required String idType,
     required Map<KycDocType, Uint8List> files,
   });
 }
@@ -42,6 +43,7 @@ class VerificationRepositoryImpl implements VerificationRepository {
   @override
   Future<void> submit({
     required String uid,
+    required String idType,
     required Map<KycDocType, Uint8List> files,
   }) async {
     try {
