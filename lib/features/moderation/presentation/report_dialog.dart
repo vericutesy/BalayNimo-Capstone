@@ -78,15 +78,19 @@ class _ReportDialogState extends State<_ReportDialog> {
         title: Text(widget.title),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final r in ReportReason.values)
-              RadioListTile<ReportReason>(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(r.label),
-                value: r,
-                groupValue: _reason,
-                onChanged: (v) => setState(() => _reason = v),
-              ),
+                        RadioGroup<ReportReason>(
+              groupValue: _reason,
+              onChanged: (v) => setState(() => _reason = v),
+              child: Column(children: [
+                for (final r in ReportReason.values)
+                  RadioListTile<ReportReason>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(r.label),
+                    value: r,
+                  ),
+              ]),
+            ),
             TextField(
               controller: _details,
               maxLines: 3,

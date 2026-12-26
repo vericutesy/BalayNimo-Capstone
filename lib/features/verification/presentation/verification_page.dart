@@ -12,7 +12,8 @@ import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
 String _label(KycDocType t) => switch (t) {
-      KycDocType.governmentId => AppStrings.governmentId,
+      KycDocType.governmentId => 'Government-issued ID (Front)',
+      KycDocType.governmentIdBack => 'Government-issued ID (Back)',
       KycDocType.selfie => AppStrings.selfie,
       KycDocType.ownershipProof => AppStrings.ownershipProof,
     };
@@ -120,6 +121,15 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
                 ? 'Landlords must verify before publishing listings. Upload clear, readable photos.'
                 : 'Verify your identity to apply for rentals. Upload clear, readable photos.',
           ),
+          const SizedBox(height: 12),
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text('Before you upload'),
+              subtitle: Text(
+                  'Your ID must be clear and readable. Avoid glare and blur, and make sure all four corners are visible.'),
+            ),
+          ),
           const SizedBox(height: 20),
           for (final type in required) ...[
             _DocTile(
@@ -183,14 +193,16 @@ class _DocTile extends StatelessWidget {
                   child: Container(
                     color: Colors.black54,
                     padding: const EdgeInsets.all(8),
-                    child: Text(label, style: const TextStyle(color: Colors.white)),
+                    child: Text(label,
+                        style: const TextStyle(color: Colors.white)),
                   ),
                 ),
               ])
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_a_photo_outlined, size: 32, color: scheme.primary),
+                  Icon(Icons.add_a_photo_outlined,
+                      size: 32, color: scheme.primary),
                   const SizedBox(height: 8),
                   Text(label),
                 ],

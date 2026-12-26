@@ -72,7 +72,7 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
     }
     if (!mounted) return;
     final info = await _askInfo();
-    if (info == null) return;
+    if (info == null || !mounted) return;
     await runGuarded(context, (b) => setState(() => _busy = b), () async {
       await ref.read(panoramaRepositoryProvider).addScene(widget.propertyId,
           jpegBytes: bytes, title: info.$1, roomType: info.$2);

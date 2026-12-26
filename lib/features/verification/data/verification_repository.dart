@@ -11,6 +11,7 @@ import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
 enum KycDocType {
   governmentId('government_id'),
+  governmentIdBack('government_id_back'),
   selfie('selfie'),
   ownershipProof('business_permit');
 
@@ -19,9 +20,12 @@ enum KycDocType {
 }
 
 /// Document types required per role.
-List<KycDocType> requiredDocsFor(UserRole role) => role == UserRole.landlord
-    ? [KycDocType.governmentId, KycDocType.selfie, KycDocType.ownershipProof]
-    : [KycDocType.governmentId, KycDocType.selfie];
+List<KycDocType> requiredDocsFor(UserRole role) => [
+      KycDocType.governmentId,
+      KycDocType.governmentIdBack,
+      KycDocType.selfie,
+      if (role == UserRole.landlord) KycDocType.ownershipProof,
+    ];
 
 abstract class VerificationRepository {
   /// Uploads each document (JPEG bytes) and moves the user to `pending`.
@@ -54,7 +58,7 @@ class VerificationRepositoryImpl implements VerificationRepository {
           'relatedType': 'user',
           'relatedId': uid,
           'docType': entry.key.key,
-          'storageBucket': 'firebase',
+          'storageBucket': 'verification-docs',
           'storagePath': path,
           'mimeType': 'image/jpeg',
           'sizeBytes': entry.value.length,

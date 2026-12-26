@@ -105,6 +105,7 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
     }
     final admin = ref.read(currentUserProvider).valueOrNull;
     if (admin == null) return;
+    if (!mounted) return;
     final ok = await runGuarded(context, (b) => setState(() => _busy = b), () {
       return ref.read(adminRepositoryProvider).reviewVerification(
             uid: widget.user.uid,

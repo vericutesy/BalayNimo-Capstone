@@ -54,7 +54,7 @@ class AdminRepositoryImpl implements AdminRepository {
           .where('ownerId', isEqualTo: uid)
           .where('relatedType', isEqualTo: 'user')
           .get();
-      return Future.wait(snap.docs.map((d) async {
+      return await Future.wait(snap.docs.map((d) async {
         final data = d.data();
         final url =
             await _storage.ref(data['storagePath'] as String).getDownloadURL();
