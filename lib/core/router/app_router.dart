@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -87,15 +87,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       return landing;
     }
     // Role guard: only admins reach /admin; admins have no tenant/landlord home.
-    if (loc.startsWith(Routes.admin) && user.role != UserRole.admin)
+    if (loc.startsWith(Routes.admin) && user.role != UserRole.admin) {
       return landing;
+    }
     // Landlord-only area (tenants browse listings through their own routes).
     if ((loc.startsWith(Routes.listings) || loc == Routes.insights) &&
         user.role == UserRole.tenant) {
       return landing;
     }
-    if (loc == Routes.analytics && user.role != UserRole.landlord)
+    if (loc == Routes.analytics && user.role != UserRole.landlord) {
       return landing;
+    }
     if (loc == Routes.home && user.role == UserRole.admin) return Routes.admin;
     return null;
   }

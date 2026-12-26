@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show Supabase, FileOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:balaynimo/core/error/failure.dart';
@@ -31,9 +32,8 @@ abstract class VerificationRepository {
 }
 
 class VerificationRepositoryImpl implements VerificationRepository {
-  VerificationRepositoryImpl(this._db, this._storage);
+  VerificationRepositoryImpl(this._db);
   final FirebaseFirestore _db;
-  final FirebaseStorage _storage;
 
   @override
   Future<void> submit({
@@ -44,11 +44,11 @@ class VerificationRepositoryImpl implements VerificationRepository {
       final batch = _db.batch();
       for (final entry in files.entries) {
         final path = 'kyc/$uid/${entry.key.key}.jpg';
-        final ref = _storage.ref(path);
-        await ref.putData(
-          entry.value,
-          SettableMetadata(contentType: 'image/jpeg'),
-        );
+        await Supabase.instance.client.storage
+            .from('verification-docs')
+            .uploadBinary(path, entry.value,
+                fileOptions:
+                    const FileOptions(contentType: 'image/jpeg', upsert: true));
         batch.set(_db.collection('documents').doc('${uid}_${entry.key.key}'), {
           'ownerId': uid,
           'relatedType': 'user',
@@ -77,8 +77,5 @@ class VerificationRepositoryImpl implements VerificationRepository {
 }
 
 final verificationRepositoryProvider = Provider<VerificationRepository>((ref) {
-  return VerificationRepositoryImpl(
-    ref.watch(firestoreProvider),
-    ref.watch(firebaseStorageProvider),
-  );
+  return VerificationRepositoryImpl(ref.watch(firestoreProvider));
 });

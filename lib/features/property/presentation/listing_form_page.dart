@@ -345,7 +345,7 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
             ),
             gap,
             DropdownButtonFormField<PropertyType>(
-              value: _type,
+              initialValue: _type,
               decoration: const InputDecoration(labelText: AppStrings.propertyType),
               items: [
                 for (final t in PropertyType.values)
@@ -432,7 +432,7 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
             ]),
             gap,
             DropdownButtonFormField<Furnishing>(
-              value: _furnishing,
+              initialValue: _furnishing,
               decoration: const InputDecoration(labelText: AppStrings.furnishing),
               items: [
                 for (final f in Furnishing.values)

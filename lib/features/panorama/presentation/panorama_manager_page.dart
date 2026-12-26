@@ -94,7 +94,7 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
                 decoration: const InputDecoration(labelText: 'Room name')),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: room,
+              initialValue: room,
               decoration: const InputDecoration(labelText: 'Room type'),
               items: [for (final r in kRoomTypes) DropdownMenuItem(value: r, child: Text(r))],
               onChanged: (v) => setS(() => room = v ?? room),

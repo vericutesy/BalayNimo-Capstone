@@ -59,7 +59,7 @@ class _PendingTab extends ConsumerWidget {
     final async = ref.watch(pendingVerificationsProvider);
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text(AppStrings.genericError)),
+      error: (e, _) => const Center(child: Text(AppStrings.genericError)),
       data: (users) => users.isEmpty
           ? const Center(child: Text(AppStrings.nothingHere))
           : ListView.separated(
@@ -204,7 +204,7 @@ class _UsersTab extends ConsumerWidget {
     final me = ref.watch(currentUserProvider).valueOrNull;
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text(AppStrings.genericError)),
+      error: (e, _) => const Center(child: Text(AppStrings.genericError)),
       data: (users) => ListView.separated(
         itemCount: users.length,
         separatorBuilder: (_, __) => const Divider(height: 1),

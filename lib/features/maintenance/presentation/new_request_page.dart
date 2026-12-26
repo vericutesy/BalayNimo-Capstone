@@ -104,7 +104,7 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
               : ListView(padding: const EdgeInsets.all(20), children: [
                   if (leases.length > 1) ...[
                     DropdownButtonFormField<String>(
-                      value: _leaseId ?? leases.first.id,
+                      initialValue: _leaseId ?? leases.first.id,
                       decoration: const InputDecoration(labelText: 'Home'),
                       items: [
                         for (final l in leases)

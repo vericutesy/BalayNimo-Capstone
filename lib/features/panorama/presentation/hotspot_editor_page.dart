@@ -170,7 +170,7 @@ class _HotspotDialogState extends State<_HotspotDialog> {
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<HotspotType>(
-            value: _type,
+            initialValue: _type,
             decoration: const InputDecoration(labelText: 'Type'),
             items: [
               for (final t in HotspotType.values)
@@ -187,7 +187,7 @@ class _HotspotDialogState extends State<_HotspotDialog> {
           ),
           if (_type == HotspotType.sceneLink)
             DropdownButtonFormField<String>(
-              value: _target,
+              initialValue: _target,
               decoration: const InputDecoration(labelText: 'Leads to'),
               items: [
                 for (final s in widget.otherScenes)

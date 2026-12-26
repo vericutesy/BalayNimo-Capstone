@@ -111,14 +111,14 @@ void main() {
       final scenes = [
         _scene('a', hotspots: [
           _hs(label: 'AC', type: HotspotType.appliance, description: 'Inverter'),
-          Hotspot(
+          const Hotspot(
               id: 'l1',
               type: HotspotType.sceneLink,
               yaw: 0,
               pitch: 0,
               label: 'Kitchen',
               targetSceneId: 'b'),
-          Hotspot(
+          const Hotspot(
               id: 'l2',
               type: HotspotType.sceneLink,
               yaw: 0,
