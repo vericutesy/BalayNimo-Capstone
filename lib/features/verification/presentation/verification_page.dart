@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/verification/data/verification_repository.dart';
@@ -107,6 +107,47 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
         user.verificationStatus == VerificationStatus.rejected;
     final ready = _idType != null && required.every(_files.containsKey);
 
+    if (!canEdit) {
+      final pending = user.verificationStatus == VerificationStatus.pending;
+      return Scaffold(
+        appBar: AppBar(title: const Text(AppStrings.verification)),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Card(
+              child: ListTile(
+                leading: Icon(pending ? Icons.hourglass_top : Icons.verified),
+                title: Text(pending ? 'Under review' : 'Verified'),
+                subtitle: Text(pending
+                    ? 'An admin is reviewing your documents.'
+                    : 'Your identity has been verified.'),
+              ),
+            ),
+            FutureBuilder(
+              future: ref
+                  .read(firestoreProvider)
+                  .collection('documents')
+                  .doc('${user.uid}_government_id')
+                  .get(),
+              builder: (_, snap) => ListTile(
+                leading: const Icon(Icons.badge_outlined),
+                title: const Text('Type of valid ID'),
+                subtitle: Text(!snap.hasData
+                    ? '...'
+                    : (snap.data?.data()?['idType'] as String?) ??
+                        'Not specified'),
+              ),
+            ),
+            for (final type in required) ...[
+              const SizedBox(height: 14),
+              _SubmittedDoc(
+                  path: 'kyc/${user.uid}/${type.key}.jpg', label: _label(type)),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.verification)),
       body: ListView(
@@ -164,6 +205,14 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
             const SizedBox(height: 14),
           ],
           const SizedBox(height: 8),
+          if (canEdit && !ready)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Select a valid ID type and upload all required photos to submit.',
+                textAlign: TextAlign.center,
+              ),
+            ),
           if (canEdit)
             FilledButton(
               onPressed: (ready && !_busy) ? () => _submit(user) : null,
@@ -233,4 +282,44 @@ class _DocTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SubmittedDoc extends StatefulWidget {
+  const _SubmittedDoc({required this.path, required this.label});
+  final String path;
+  final String label;
+
+  @override
+  State<_SubmittedDoc> createState() => _SubmittedDocState();
+}
+
+class _SubmittedDocState extends State<_SubmittedDoc> {
+  late final Future<Uint8List> _bytes = Supabase.instance.client.storage
+      .from('verification-docs')
+      .download(widget.path);
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.label),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 160,
+            width: double.infinity,
+            child: FutureBuilder<Uint8List>(
+              future: _bytes,
+              builder: (_, snap) {
+                if (snap.hasError) {
+                  return const Center(child: Text('Could not load image.'));
+                }
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return Image.memory(snap.data!, fit: BoxFit.contain);
+              },
+            ),
+          ),
+        ],
+      );
 }
