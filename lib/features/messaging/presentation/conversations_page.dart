@@ -47,13 +47,22 @@ class ConversationsPage extends ConsumerWidget {
               final unread = ConversationRules.isUnread(c, me.uid);
               return ListTile(
                 leading: CircleAvatar(
-                    child: Text(c.otherName(me.uid).characters.firstOrNull?.toUpperCase() ?? '?')),
+                    child: Text(c
+                            .otherName(me.uid)
+                            .characters
+                            .firstOrNull
+                            ?.toUpperCase() ??
+                        '?')),
                 title: Text(c.otherName(me.uid),
-                    style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w500)),
+                    style: TextStyle(
+                        fontWeight:
+                            unread ? FontWeight.w800 : FontWeight.w500)),
                 subtitle: Text('${c.propertyTitle}\n${c.lastMessage}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: unread ? FontWeight.w600 : FontWeight.w400)),
+                    style: TextStyle(
+                        fontWeight:
+                            unread ? FontWeight.w600 : FontWeight.w400)),
                 isThreeLine: true,
                 trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

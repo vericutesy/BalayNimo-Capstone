@@ -25,7 +25,8 @@ class _State extends ConsumerState<LeaseDetailsPage> {
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() action, {String? done}) async {
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), action);
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), action);
     if (ok && done != null && mounted) showMessage(context, done);
   }
 
@@ -37,7 +38,8 @@ class _State extends ConsumerState<LeaseDetailsPage> {
         title: Text(title),
         content: TextField(controller: c, maxLines: 3, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               if (c.text.trim().isNotEmpty) Navigator.pop(ctx, c.text.trim());
@@ -58,28 +60,36 @@ class _State extends ConsumerState<LeaseDetailsPage> {
       appBar: AppBar(title: const Text('Lease')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load this lease.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load this lease.')),
         data: (l) {
-          if (l == null || me == null) return const Center(child: Text('Not found.'));
+          if (l == null || me == null) {
+            return const Center(child: Text('Not found.'));
+          }
           final now = DateTime.now();
           final status = LeaseRules.effectiveStatus(l, now);
           final theme = Theme.of(context);
-          final due = status == LeaseStatus.active ? LeaseRules.nextDueDate(l, now) : null;
+          final due = status == LeaseStatus.active
+              ? LeaseRules.nextDueDate(l, now)
+              : null;
           return ListView(padding: const EdgeInsets.all(20), children: [
             Row(children: [
               Expanded(
                 child: Text(l.propertyTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800)),
               ),
               LeaseStatusChip(status),
             ]),
             const Divider(height: 28),
             _kv('Landlord', l.landlordName),
             _kv('Tenant', l.tenantName),
-            _kv('Term', '${Dates.short(l.startDate)} to ${Dates.short(l.endDate)}'),
+            _kv('Term',
+                '${Dates.short(l.startDate)} to ${Dates.short(l.endDate)}'),
             if (status == LeaseStatus.active)
               _kv('Time left', '${LeaseRules.daysRemaining(l, now)} days'),
-            _kv('Rent', '${Money.peso(l.rentCentavos)} / month, due day ${l.paymentDueDay}'),
+            _kv('Rent',
+                '${Money.peso(l.rentCentavos)} / month, due day ${l.paymentDueDay}'),
             if (due != null) _kv('Next due', Dates.short(due)),
             _kv('Deposit', Money.peso(l.depositCentavos)),
             _kv('Advance', Money.peso(l.advanceCentavos)),
@@ -117,7 +127,9 @@ class _State extends ConsumerState<LeaseDetailsPage> {
                 ),
               ),
             ],
-            if (l.status.isLive || l.status == LeaseStatus.terminated || status == LeaseStatus.expired) ...[
+            if (l.status.isLive ||
+                l.status == LeaseStatus.terminated ||
+                status == LeaseStatus.expired) ...[
               const SizedBox(height: 24),
               InspectionsSection(lease: l, uid: me.uid),
             ],
@@ -132,7 +144,9 @@ class _State extends ConsumerState<LeaseDetailsPage> {
           Icon(at == null ? Icons.radio_button_unchecked : Icons.check_circle,
               size: 20, color: at == null ? null : Colors.green),
           const SizedBox(width: 8),
-          Text(at == null ? '$who: not signed yet' : '$who signed ${Dates.short(at)}'),
+          Text(at == null
+              ? '$who: not signed yet'
+              : '$who signed ${Dates.short(at)}'),
         ]);
     return Card(
       child: Padding(
@@ -146,7 +160,8 @@ class _State extends ConsumerState<LeaseDetailsPage> {
     );
   }
 
-  List<Widget> _actions(Lease l, String uid, LeasesRepository repo, DateTime now) {
+  List<Widget> _actions(
+      Lease l, String uid, LeasesRepository repo, DateTime now) {
     const gap = SizedBox(height: 10);
     final r = l.request;
     return [
@@ -218,7 +233,8 @@ class _State extends ConsumerState<LeaseDetailsPage> {
               : () async {
                   final reason = await _askReason('Why end the lease early?');
                   if (reason == null) return;
-                  await _run(() => repo.requestTermination(l, uid, reason: reason),
+                  await _run(
+                      () => repo.requestTermination(l, uid, reason: reason),
                       done: 'Termination requested.');
                 },
           child: const Text('Request early termination'),
@@ -244,7 +260,9 @@ class _State extends ConsumerState<LeaseDetailsPage> {
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 110, child: Text(k, style: Theme.of(context).textTheme.bodySmall)),
+          SizedBox(
+              width: 110,
+              child: Text(k, style: Theme.of(context).textTheme.bodySmall)),
           Expanded(child: Text(v)),
         ]),
       );

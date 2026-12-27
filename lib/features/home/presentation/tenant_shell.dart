@@ -32,8 +32,7 @@ class _TenantShellState extends State<TenantShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.search), label: 'Explore'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
           NavigationDestination(
               icon: Icon(Icons.map_outlined),
               selectedIcon: Icon(Icons.map),

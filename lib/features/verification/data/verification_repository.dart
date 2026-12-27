@@ -32,6 +32,7 @@ abstract class VerificationRepository {
   Future<void> submit({
     required String uid,
     required String idType,
+    required Map<String, String> idInfo,
     required Map<KycDocType, Uint8List> files,
   });
 }
@@ -44,6 +45,7 @@ class VerificationRepositoryImpl implements VerificationRepository {
   Future<void> submit({
     required String uid,
     required String idType,
+    required Map<String, String> idInfo,
     required Map<KycDocType, Uint8List> files,
   }) async {
     try {
@@ -60,6 +62,10 @@ class VerificationRepositoryImpl implements VerificationRepository {
           'relatedType': 'user',
           'relatedId': uid,
           'docType': entry.key.key,
+          if (entry.key == KycDocType.governmentId ||
+              entry.key == KycDocType.governmentIdBack)
+            'idType': idType,
+          if (entry.key == KycDocType.governmentId) 'idInfo': idInfo,
           'storageBucket': 'verification-docs',
           'storagePath': path,
           'mimeType': 'image/jpeg',

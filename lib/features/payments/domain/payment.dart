@@ -13,8 +13,8 @@ enum PaymentType {
   final String key;
   final String label;
 
-  static PaymentType parse(String? v) =>
-      PaymentType.values.firstWhere((e) => e.key == v, orElse: () => PaymentType.rent);
+  static PaymentType parse(String? v) => PaymentType.values
+      .firstWhere((e) => e.key == v, orElse: () => PaymentType.rent);
 }
 
 enum PaymentStatus {
@@ -103,7 +103,8 @@ class RentPeriod {
   final Payment? payment;
 
   int get amountDueCentavos => rentCentavos + lateFeeCentavos;
-  bool get payable => status != PeriodStatus.paid && status != PeriodStatus.covered;
+  bool get payable =>
+      status != PeriodStatus.paid && status != PeriodStatus.covered;
 }
 
 class PaymentRules {
@@ -119,7 +120,9 @@ class PaymentRules {
       '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
   static String paymentId(String leaseId, PaymentType type, [String? period]) =>
-      type == PaymentType.rent ? '${leaseId}_rent_$period' : '${leaseId}_${type.key}';
+      type == PaymentType.rent
+          ? '${leaseId}_rent_$period'
+          : '${leaseId}_${type.key}';
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -131,7 +134,8 @@ class PaymentRules {
     final start = _day(l.startDate), end = _day(l.endDate);
     final out = <DateTime>[];
     var y = start.year, m = start.month;
-    while (DateTime(y, m, 1).isBefore(end) || (y == end.year && m == end.month)) {
+    while (
+        DateTime(y, m, 1).isBefore(end) || (y == end.year && m == end.month)) {
       final d = DateTime(y, m, l.paymentDueDay);
       if (!d.isBefore(start) && !d.isAfter(end)) out.add(d);
       m++;
@@ -145,7 +149,9 @@ class PaymentRules {
 
   /// Flat fee, once per overdue month, only after the grace period.
   static int lateFee(int rentCentavos, DateTime due, DateTime today) =>
-      daysBetween(due, today) > graceDays ? (rentCentavos * lateFeeRate).round() : 0;
+      daysBetween(due, today) > graceDays
+          ? (rentCentavos * lateFeeRate).round()
+          : 0;
 
   /// Advance rent covers the first N months, where N = advance / rent.
   static int monthsCoveredByAdvance(Lease l) =>
@@ -158,7 +164,8 @@ class PaymentRules {
   ) {
     final today = _day(now);
     final byId = {for (final p in payments) p.id: p};
-    final advancePaid = byId[paymentId(l.id, PaymentType.advance)]?.isPaid ?? false;
+    final advancePaid =
+        byId[paymentId(l.id, PaymentType.advance)]?.isPaid ?? false;
     final covered = advancePaid ? monthsCoveredByAdvance(l) : 0;
 
     final out = <RentPeriod>[];

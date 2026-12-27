@@ -18,7 +18,9 @@ class Money {
     final pesos = centavos / 100;
     if (pesos < 1000) return '₱${pesos.round()}';
     final k = pesos / 1000;
-    final text = (k - k.truncate()).abs() < 0.05 ? k.round().toString() : k.toStringAsFixed(1);
+    final text = (k - k.truncate()).abs() < 0.05
+        ? k.round().toString()
+        : k.toStringAsFixed(1);
     return '₱${text}k';
   }
 
@@ -37,4 +39,3 @@ class Dates {
   const Dates._();
   static String short(DateTime d) => DateFormat.yMMMd().format(d);
 }
-

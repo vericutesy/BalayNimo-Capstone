@@ -31,9 +31,15 @@ class AdminHomePage extends ConsumerWidget {
           ],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(icon: Icon(Icons.dashboard_outlined), text: 'Overview'),
-            Tab(icon: Icon(Icons.verified_user_outlined), text: AppStrings.userVerification),
-            Tab(icon: Icon(Icons.home_work_outlined), text: AppStrings.listingsReview),
-            Tab(icon: Icon(Icons.people_outline), text: AppStrings.userManagement),
+            Tab(
+                icon: Icon(Icons.verified_user_outlined),
+                text: AppStrings.userVerification),
+            Tab(
+                icon: Icon(Icons.home_work_outlined),
+                text: AppStrings.listingsReview),
+            Tab(
+                icon: Icon(Icons.people_outline),
+                text: AppStrings.userManagement),
             Tab(icon: Icon(Icons.shield_outlined), text: 'Moderation'),
             Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Payments'),
           ]),
@@ -72,8 +78,9 @@ class _PendingTab extends ConsumerWidget {
                   title: Text(u.displayName),
                   subtitle: Text('${u.role.name} · ${u.email}'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => _ReviewPage(user: u))),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => _ReviewPage(user: u))),
                 );
               },
             ),
@@ -159,18 +166,66 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
                 return const Text(AppStrings.genericError);
               }
               return Column(children: [
+                for (final d in snap.data!)
+                  if (d.idInfo != null)
+                    Card(
+                      child: ListTile(
+                        title: Text(d.idType ?? 'ID'),
+                        subtitle: SelectableText(
+                          'Name: ${d.idInfo!['name'] ?? '-'}\n'
+                          'ID number: ${d.idInfo!['idNumber'] ?? '-'}\n'
+                          'Birthdate: ${d.idInfo!['birthdate'] ?? '-'}\n'
+                          'Address: ${d.idInfo!['address'] ?? '-'}\n'
+                          'Expiry: ${d.idInfo!['expiry'] ?? '-'}',
+                        ),
+                      ),
+                    ),
                 for (final d in snap.data!) ...[
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(d.docType.replaceAll('_', ' '),
-                        style: Theme.of(context).textTheme.titleSmall),
+                    child: Text(
+                      switch (d.docType) {
+                        'government_id' => 'Valid ID (Front)',
+                        'government_id_back' => 'Valid ID (Back)',
+                        'selfie' => 'Selfie with ID',
+                        _ => 'Proof of ownership',
+                      },
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                   ),
                   const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(d.url, fit: BoxFit.contain),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => Dialog.fullscreen(
+                          child: Stack(children: [
+                            Positioned.fill(
+                              child: InteractiveViewer(
+                                maxScale: 6,
+                                child:
+                                    Image.network(d.url, fit: BoxFit.contain),
+                              ),
+                            ),
+                            Positioned(
+                              top: 12,
+                              right: 12,
+                              child: IconButton.filled(
+                                onPressed: () => Navigator.pop(ctx),
+                                icon: const Icon(Icons.close),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(d.url,
+                            width: 320, height: 200, fit: BoxFit.cover),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 16),
                 ],
               ]);
             },
@@ -221,7 +276,9 @@ class _UsersTab extends ConsumerWidget {
               if (!isMe && u.role != UserRole.admin)
                 PopupMenuButton<AccountStatus>(
                   onSelected: (s) => runGuarded(context, (_) {}, () {
-                    return ref.read(adminRepositoryProvider).setAccountStatus(u.uid, s);
+                    return ref
+                        .read(adminRepositoryProvider)
+                        .setAccountStatus(u.uid, s);
                   }),
                   itemBuilder: (_) => [
                     if (u.accountStatus == AccountStatus.active)
@@ -261,7 +318,8 @@ class _ListingsTab extends ConsumerWidget {
                 property: items[i],
                 showStatus: true,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => PropertyDetailsPage(propertyId: items[i].id))),
+                    builder: (_) =>
+                        PropertyDetailsPage(propertyId: items[i].id))),
               ),
             ),
     );

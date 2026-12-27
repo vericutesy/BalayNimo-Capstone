@@ -20,14 +20,14 @@ class PushService {
     if (settings.authorizationStatus == AuthorizationStatus.denied) return;
 
     Future<void> save(String token) => _db
-        .collection('users')
-        .doc(uid)
-        .collection('fcm_tokens')
-        .doc(token)
-        .set({
-      'platform': Platform.isAndroid ? 'android' : 'other',
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+            .collection('users')
+            .doc(uid)
+            .collection('fcm_tokens')
+            .doc(token)
+            .set({
+          'platform': Platform.isAndroid ? 'android' : 'other',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
 
     // ignore: deprecated_member_use
     final token = await _messaging.getToken();
@@ -41,7 +41,8 @@ class PushService {
 }
 
 final pushServiceProvider = Provider<PushService>((ref) {
-  final s = PushService(ref.watch(firestoreProvider), FirebaseMessaging.instance);
+  final s =
+      PushService(ref.watch(firestoreProvider), FirebaseMessaging.instance);
   ref.onDispose(s.dispose);
   return s;
 });

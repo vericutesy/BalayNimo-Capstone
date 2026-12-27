@@ -11,7 +11,9 @@ import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
 Color maintenanceStatusColor(MaintenanceStatus s) => switch (s) {
       MaintenanceStatus.open => Colors.orange,
-      MaintenanceStatus.acknowledged || MaintenanceStatus.scheduled => Colors.blue,
+      MaintenanceStatus.acknowledged ||
+      MaintenanceStatus.scheduled =>
+        Colors.blue,
       MaintenanceStatus.inProgress => Colors.indigo,
       MaintenanceStatus.resolved || MaintenanceStatus.closed => Colors.green,
       MaintenanceStatus.cancelled => Colors.grey,
@@ -66,12 +68,14 @@ class _MaintenancePageState extends ConsumerState<MaintenancePage> {
     final isLandlord = me?.role == UserRole.landlord;
     final now = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance')),
+      appBar: AppBar(
+          title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance')),
       floatingActionButton: isLandlord
           ? null
           : FloatingActionButton.extended(
               onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const NewRequestPage())),
+                  MaterialPageRoute<void>(
+                      builder: (_) => const NewRequestPage())),
               icon: const Icon(Icons.add),
               label: const Text('Report an issue'),
             ),
@@ -91,7 +95,8 @@ class _MaintenancePageState extends ConsumerState<MaintenancePage> {
         Expanded(
           child: async.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => const Center(child: Text('Could not load requests.')),
+            error: (_, __) =>
+                const Center(child: Text('Could not load requests.')),
             data: (all) {
               final items = all.where(_matches).toList();
               if (items.isEmpty) {
@@ -107,7 +112,8 @@ class _MaintenancePageState extends ConsumerState<MaintenancePage> {
                   return Card(
                     child: ListTile(
                       isThreeLine: true,
-                      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      title: Text(r.title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text.rich(TextSpan(children: [
                         TextSpan(
                             text: '${r.category.label} · ${r.propertyTitle}\n'),

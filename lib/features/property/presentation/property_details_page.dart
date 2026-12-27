@@ -33,14 +33,17 @@ class PropertyDetailsPage extends ConsumerStatefulWidget {
   final String propertyId;
 
   @override
-  ConsumerState<PropertyDetailsPage> createState() => _PropertyDetailsPageState();
+  ConsumerState<PropertyDetailsPage> createState() =>
+      _PropertyDetailsPageState();
 }
 
 class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action, {String? done, bool pop = false}) async {
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), action);
+  Future<void> _run(Future<void> Function() action,
+      {String? done, bool pop = false}) async {
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), action);
     if (!mounted || !ok) return;
     if (done != null) showMessage(context, done);
     if (pop) Navigator.of(context).pop();
@@ -83,7 +86,9 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text(AppStrings.genericError)),
         data: (p) {
-          if (p == null) return const Center(child: Text(AppStrings.nothingHere));
+          if (p == null) {
+            return const Center(child: Text(AppStrings.nothingHere));
+          }
           final isOwner = me != null && me.uid == p.landlordId;
           final isAdmin = me?.role == UserRole.admin;
           return ListView(
@@ -99,7 +104,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                       PropertyStatusChip(p.status),
                       if (p.isVerifiedListing)
                         const Chip(
-                          avatar: Icon(Icons.verified, size: 18, color: Colors.green),
+                          avatar: Icon(Icons.verified,
+                              size: 18, color: Colors.green),
                           label: Text(AppStrings.verifiedListing),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -133,21 +139,27 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                     const SizedBox(height: 20),
                     if (p.hasPanorama) ...[
                       FilledButton.icon(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) =>
-                                PanoramaViewerPage(propertyId: p.id, title: p.title))),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => PanoramaViewerPage(
+                                    propertyId: p.id, title: p.title))),
                         icon: const Icon(Icons.threed_rotation),
-                        label: Text('View 360° tour (${p.panoramaSceneCount} room'
-                            '${p.panoramaSceneCount == 1 ? '' : 's'})'),
+                        label:
+                            Text('View 360° tour (${p.panoramaSceneCount} room'
+                                '${p.panoramaSceneCount == 1 ? '' : 's'})'),
                       ),
                       const SizedBox(height: 20),
                     ],
                     if (isOwner) ...[
                       OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => PanoramaManagerPage(propertyId: p.id))),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    PanoramaManagerPage(propertyId: p.id))),
                         icon: const Icon(Icons.add_a_photo_outlined),
-                        label: Text(p.hasPanorama ? 'Manage 360° tour' : 'Add 360° tour'),
+                        label: Text(p.hasPanorama
+                            ? 'Manage 360° tour'
+                            : 'Add 360° tour'),
                       ),
                       const SizedBox(height: 20),
                     ],
@@ -156,7 +168,9 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         p.status == PropertyStatus.active) ...[
                       MatchCard(property: p, tenant: me),
                       const SizedBox(height: 12),
-                      LandlordRatingCard(landlordId: p.landlordId, landlordName: p.landlordName),
+                      LandlordRatingCard(
+                          landlordId: p.landlordId,
+                          landlordName: p.landlordName),
                       const SizedBox(height: 12),
                       MoveInCostCard(property: p),
                       const SizedBox(height: 12),
@@ -180,19 +194,23 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: () => showReportDialog(context, ref,
-                              type: ReportTarget.property, targetId: p.id, targetTitle: p.title),
+                              type: ReportTarget.property,
+                              targetId: p.id,
+                              targetTitle: p.title),
                           icon: const Icon(Icons.flag_outlined),
                           label: const Text('Report this listing'),
                         ),
                       ),
                       const SizedBox(height: 12),
                     ],
-                    Text('Location', style: Theme.of(context).textTheme.titleMedium),
+                    Text('Location',
+                        style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     PropertyMiniMap(lat: p.location.lat, lng: p.location.lng),
                     const SizedBox(height: 20),
                     _kv('Type', p.type.label),
-                    _kv('Lease', '${p.minLeaseMonths}–${p.maxLeaseMonths} months'),
+                    _kv('Lease',
+                        '${p.minLeaseMonths}–${p.maxLeaseMonths} months'),
                     _kv('Deposit / advance',
                         '${p.depositMonths} / ${p.advanceMonths} month(s)'),
                     _kv('Available from', Dates.short(p.availableFrom)),
@@ -242,7 +260,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
     final apps = ref.watch(myApplicationsProvider).valueOrNull ?? const [];
     final id = RentalApplication.idFor(me.uid, p.id);
     final existing = apps.where((a) => a.id == id).firstOrNull;
-    if (existing != null && !ApplicationRules.tenantCanReapply(existing.status)) {
+    if (existing != null &&
+        !ApplicationRules.tenantCanReapply(existing.status)) {
       return OutlinedButton.icon(
         onPressed: () => context.push('/applications/$id'),
         icon: const Icon(Icons.assignment_turned_in_outlined),
@@ -257,8 +276,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
       );
     }
     return FilledButton.icon(
-      onPressed: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => ApplyPage(property: p))),
+      onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => ApplyPage(property: p))),
       icon: const Icon(Icons.send_outlined),
       label: const Text('Apply to rent'),
     );
@@ -277,7 +296,9 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
             color: inCompare ? Colors.green : null),
         onPressed: () {
           final ok = ref.read(compareProvider.notifier).toggle(p.id);
-          if (!ok) showMessage(context, 'You can compare up to 3 homes.', error: true);
+          if (!ok) {
+            showMessage(context, 'You can compare up to 3 homes.', error: true);
+          }
         },
       ),
       IconButton(
@@ -294,7 +315,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
   List<Widget> _ownerActions(Property p, PropertyRepository repo) {
     const gap = SizedBox(height: 10);
     Widget edit() => OutlinedButton.icon(
-          onPressed: _busy ? null : () => context.push('/listings/${p.id}/edit'),
+          onPressed:
+              _busy ? null : () => context.push('/listings/${p.id}/edit'),
           icon: const Icon(Icons.edit_outlined),
           label: const Text(AppStrings.editListing),
         );
@@ -303,9 +325,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
       case PropertyStatus.rejected:
         return [
           FilledButton(
-            onPressed: _busy
-                ? null
-                : () => context.push('/listings/${p.id}/edit'),
+            onPressed:
+                _busy ? null : () => context.push('/listings/${p.id}/edit'),
             child: const Text('Edit and submit for review'),
           ),
           gap,
@@ -326,7 +347,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
           OutlinedButton(
             onPressed: _busy
                 ? null
-                : () => _run(() => repo.setStatus(p.id, PropertyStatus.inactive)),
+                : () =>
+                    _run(() => repo.setStatus(p.id, PropertyStatus.inactive)),
             child: const Text(AppStrings.deactivate),
           ),
           gap,
@@ -346,7 +368,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
             FilledButton(
               onPressed: _busy
                   ? null
-                  : () => _run(() => repo.setStatus(p.id, PropertyStatus.active)),
+                  : () =>
+                      _run(() => repo.setStatus(p.id, PropertyStatus.active)),
               child: const Text(AppStrings.reactivateListing),
             ),
         ];
@@ -355,7 +378,9 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
     }
   }
 
-  List<Widget> _adminActions(Property p, PropertyRepository repo, AppUser admin) => [
+  List<Widget> _adminActions(
+          Property p, PropertyRepository repo, AppUser admin) =>
+      [
         Row(children: [
           Expanded(
             child: OutlinedButton(
@@ -383,7 +408,9 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                   ? null
                   : () => _run(
                         () => repo.review(
-                            propertyId: p.id, adminUid: admin.uid, approve: true),
+                            propertyId: p.id,
+                            adminUid: admin.uid,
+                            approve: true),
                         pop: true,
                       ),
               child: const Text(AppStrings.approve),
@@ -463,5 +490,3 @@ class _GalleryState extends State<_Gallery> {
     );
   }
 }
-
-

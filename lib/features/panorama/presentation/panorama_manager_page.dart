@@ -28,7 +28,8 @@ class PanoramaManagerPage extends ConsumerStatefulWidget {
   final String propertyId;
 
   @override
-  ConsumerState<PanoramaManagerPage> createState() => _PanoramaManagerPageState();
+  ConsumerState<PanoramaManagerPage> createState() =>
+      _PanoramaManagerPageState();
 }
 
 class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
@@ -50,7 +51,8 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
       img = (await codec.getNextFrame()).image;
     } catch (_) {}
     if (!mounted) return;
-    if (img != null && !PanoramaRules.isEquirectangular(img.width, img.height)) {
+    if (img != null &&
+        !PanoramaRules.isEquirectangular(img.width, img.height)) {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -81,7 +83,9 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
 
   Future<(String, String)?> _askInfo({PanoramaScene? existing}) {
     final title = TextEditingController(text: existing?.title ?? '');
-    var room = kRoomTypes.contains(existing?.roomType) ? existing!.roomType : kRoomTypes.first;
+    var room = kRoomTypes.contains(existing?.roomType)
+        ? existing!.roomType
+        : kRoomTypes.first;
     return showDialog<(String, String)>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -96,12 +100,17 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
             DropdownButtonFormField<String>(
               initialValue: room,
               decoration: const InputDecoration(labelText: 'Room type'),
-              items: [for (final r in kRoomTypes) DropdownMenuItem(value: r, child: Text(r))],
+              items: [
+                for (final r in kRoomTypes)
+                  DropdownMenuItem(value: r, child: Text(r))
+              ],
               onChanged: (v) => setS(() => room = v ?? room),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
             FilledButton(
               onPressed: () {
                 if (title.text.trim().isNotEmpty) {
@@ -126,8 +135,10 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
         actions: [
           if ((async.valueOrNull ?? const []).isNotEmpty)
             TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => PanoramaViewerPage(propertyId: widget.propertyId))),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) =>
+                          PanoramaViewerPage(propertyId: widget.propertyId))),
               child: const Text('Preview'),
             ),
         ],
@@ -166,9 +177,10 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
                     child: Column(children: [
                       AspectRatio(
                         aspectRatio: 2,
-                        child: Image.network(s.imageUrl, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const Center(child: Icon(Icons.broken_image_outlined))),
+                        child: Image.network(s.imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Center(
+                                child: Icon(Icons.broken_image_outlined))),
                       ),
                       ListTile(
                         title: Text(s.title),
@@ -181,18 +193,27 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
                           onSelected: (v) async {
                             switch (v) {
                               case 'hotspots':
-                                Navigator.of(context).push(MaterialPageRoute<void>(
-                                    builder: (_) => HotspotEditorPage(
-                                        propertyId: widget.propertyId, sceneId: s.id)));
+                                Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                        builder: (_) => HotspotEditorPage(
+                                            propertyId: widget.propertyId,
+                                            sceneId: s.id)));
                               case 'rename':
                                 final info = await _askInfo(existing: s);
                                 if (info != null && context.mounted) {
-                                  await runGuarded(context, (_) {}, () => repo.updateSceneInfo(
-                                      widget.propertyId, s.id, title: info.$1, roomType: info.$2));
+                                  await runGuarded(
+                                      context,
+                                      (_) {},
+                                      () => repo.updateSceneInfo(
+                                          widget.propertyId, s.id,
+                                          title: info.$1, roomType: info.$2));
                                 }
                               case 'default':
-                                await runGuarded(context, (_) {},
-                                    () => repo.setDefault(widget.propertyId, s.id));
+                                await runGuarded(
+                                    context,
+                                    (_) {},
+                                    () => repo.setDefault(
+                                        widget.propertyId, s.id));
                               case 'delete':
                                 final ok = await showDialog<bool>(
                                   context: context,
@@ -202,32 +223,44 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
                                         'Its photo and hotspots are removed, and links from other rooms are deleted.'),
                                     actions: [
                                       TextButton(
-                                          onPressed: () => Navigator.pop(ctx, false),
+                                          onPressed: () =>
+                                              Navigator.pop(ctx, false),
                                           child: const Text('Cancel')),
                                       FilledButton(
-                                          onPressed: () => Navigator.pop(ctx, true),
+                                          onPressed: () =>
+                                              Navigator.pop(ctx, true),
                                           child: const Text('Delete')),
                                     ],
                                   ),
                                 );
                                 if (ok == true && context.mounted) {
-                                  await runGuarded(context, (_) {},
-                                      () => repo.deleteScene(widget.propertyId, s));
+                                  await runGuarded(
+                                      context,
+                                      (_) {},
+                                      () => repo.deleteScene(
+                                          widget.propertyId, s));
                                 }
                             }
                           },
                           itemBuilder: (_) => [
-                            const PopupMenuItem(value: 'hotspots', child: Text('Edit hotspots')),
-                            const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                            const PopupMenuItem(
+                                value: 'hotspots',
+                                child: Text('Edit hotspots')),
+                            const PopupMenuItem(
+                                value: 'rename', child: Text('Rename')),
                             if (!s.isDefault)
                               const PopupMenuItem(
-                                  value: 'default', child: Text('Set as starting room')),
-                            const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                                  value: 'default',
+                                  child: Text('Set as starting room')),
+                            const PopupMenuItem(
+                                value: 'delete', child: Text('Delete')),
                           ],
                         ),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => HotspotEditorPage(
-                                propertyId: widget.propertyId, sceneId: s.id))),
+                        onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => HotspotEditorPage(
+                                    propertyId: widget.propertyId,
+                                    sceneId: s.id))),
                       ),
                     ]),
                   );

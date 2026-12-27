@@ -51,7 +51,8 @@ class PaymentsRepositoryImpl implements PaymentsRepository {
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('payments');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('payments');
 
   @override
   Stream<List<Payment>> watchForLease(String leaseId,
@@ -63,12 +64,13 @@ class PaymentsRepositoryImpl implements PaymentsRepository {
           .map((s) => s.docs.map(PaymentMapper.fromDoc).toList());
 
   @override
-  Stream<List<Payment>> watchForUser(String uid, {required bool asLandlord}) => _col
-      .where(asLandlord ? 'landlordId' : 'tenantId', isEqualTo: uid)
-      .orderBy('createdAt', descending: true)
-      .limit(200)
-      .snapshots()
-      .map((s) => s.docs.map(PaymentMapper.fromDoc).toList());
+  Stream<List<Payment>> watchForUser(String uid, {required bool asLandlord}) =>
+      _col
+          .where(asLandlord ? 'landlordId' : 'tenantId', isEqualTo: uid)
+          .orderBy('createdAt', descending: true)
+          .limit(200)
+          .snapshots()
+          .map((s) => s.docs.map(PaymentMapper.fromDoc).toList());
 
   @override
   Future<Uri> startCheckout({
@@ -77,7 +79,9 @@ class PaymentsRepositoryImpl implements PaymentsRepository {
     String? period,
   }) async {
     try {
-      final res = await _functions.httpsCallable('createCheckout').call<Map<dynamic, dynamic>>({
+      final res = await _functions
+          .httpsCallable('createCheckout')
+          .call<Map<dynamic, dynamic>>({
         'leaseId': leaseId,
         'type': type.key,
         if (period != null) 'period': period,
@@ -96,11 +100,11 @@ class PaymentsRepositoryImpl implements PaymentsRepository {
   }
 }
 
-final paymentsRepositoryProvider = Provider<PaymentsRepository>((ref) =>
-    PaymentsRepositoryImpl(
-      ref.watch(firestoreProvider),
-      FirebaseFunctions.instanceFor(region: 'asia-southeast1'),
-    ));
+final paymentsRepositoryProvider =
+    Provider<PaymentsRepository>((ref) => PaymentsRepositoryImpl(
+          ref.watch(firestoreProvider),
+          FirebaseFunctions.instanceFor(region: 'asia-southeast1'),
+        ));
 
 /// Payments of one lease for the signed-in party.
 final leasePaymentsProvider =

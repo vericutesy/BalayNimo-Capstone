@@ -28,10 +28,12 @@ abstract class ModerationRepository {
       {required String adminId, required bool dismiss, String note = ''});
 
   Stream<List<FraudFlag>> watchOpenFlags();
-  Future<void> resolveFlag(FraudFlag f, {required String adminId, required bool confirmed});
+  Future<void> resolveFlag(FraudFlag f,
+      {required String adminId, required bool confirmed});
 
   Stream<List<Review>> watchOpenAppeals();
-  Future<void> resolveAppeal(Review r, {required String adminId, required bool uphold});
+  Future<void> resolveAppeal(Review r,
+      {required String adminId, required bool uphold});
 
   Stream<List<Payment>> watchRecentPayments({int limit = 100});
   Future<SystemStats> loadStats();
@@ -79,7 +81,9 @@ class ModerationMapper {
     );
   }
 
-  static Map<String, dynamic> auditEntry(String adminId, String action, String target) => {
+  static Map<String, dynamic> auditEntry(
+          String adminId, String action, String target) =>
+      {
         'actorId': adminId,
         'action': action,
         'target': target,
@@ -103,7 +107,10 @@ class ModerationRepositoryImpl implements ModerationRepository {
     String? leaseId,
   }) async {
     try {
-      await _db.collection('reports').doc(ReportRules.idFor(reporterId, type, targetId)).set({
+      await _db
+          .collection('reports')
+          .doc(ReportRules.idFor(reporterId, type, targetId))
+          .set({
         'reporterId': reporterId,
         'reporterName': reporterName,
         'targetType': type.key,
@@ -126,15 +133,19 @@ class ModerationRepositoryImpl implements ModerationRepository {
       .where('status', isEqualTo: ReportStatus.open.key)
       .limit(100)
       .snapshots()
-      .map((s) => ReportRules.queue(s.docs.map(ModerationMapper.reportFromDoc)));
+      .map(
+          (s) => ReportRules.queue(s.docs.map(ModerationMapper.reportFromDoc)));
 
   @override
   Future<void> resolveReport(Report r,
-      {required String adminId, required bool dismiss, String note = ''}) async {
+      {required String adminId,
+      required bool dismiss,
+      String note = ''}) async {
     try {
       final batch = _db.batch();
       batch.update(_db.collection('reports').doc(r.id), {
-        'status': (dismiss ? ReportStatus.dismissed : ReportStatus.resolved).key,
+        'status':
+            (dismiss ? ReportStatus.dismissed : ReportStatus.resolved).key,
         'resolution': note.trim(),
         'resolvedBy': adminId,
         'resolvedAt': FieldValue.serverTimestamp(),
@@ -143,7 +154,9 @@ class ModerationRepositoryImpl implements ModerationRepository {
       batch.set(
         _db.collection('audit_logs').doc(),
         ModerationMapper.auditEntry(
-            adminId, dismiss ? 'report_dismissed' : 'report_resolved', 'reports/${r.id}'),
+            adminId,
+            dismiss ? 'report_dismissed' : 'report_resolved',
+            'reports/${r.id}'),
       );
       await batch.commit();
     } catch (e) {
@@ -160,7 +173,8 @@ class ModerationRepositoryImpl implements ModerationRepository {
       .map((s) => FlagRules.queue(s.docs.map(ModerationMapper.flagFromDoc)));
 
   @override
-  Future<void> resolveFlag(FraudFlag f, {required String adminId, required bool confirmed}) async {
+  Future<void> resolveFlag(FraudFlag f,
+      {required String adminId, required bool confirmed}) async {
     try {
       final batch = _db.batch();
       batch.update(_db.collection('fraud_flags').doc(f.id), {
@@ -172,7 +186,9 @@ class ModerationRepositoryImpl implements ModerationRepository {
       batch.set(
         _db.collection('audit_logs').doc(),
         ModerationMapper.auditEntry(
-            adminId, confirmed ? 'flag_confirmed' : 'flag_cleared', 'fraud_flags/${f.id}'),
+            adminId,
+            confirmed ? 'flag_confirmed' : 'flag_cleared',
+            'fraud_flags/${f.id}'),
       );
       await batch.commit();
     } catch (e) {
@@ -189,21 +205,23 @@ class ModerationRepositoryImpl implements ModerationRepository {
       .map((s) => ReviewRules.sorted(s.docs.map(ReviewMapper.fromDoc)));
 
   @override
-  Future<void> resolveAppeal(Review r, {required String adminId, required bool uphold}) async {
+  Future<void> resolveAppeal(Review r,
+      {required String adminId, required bool uphold}) async {
     try {
       final batch = _db.batch();
       // Upholding hides the review so it no longer counts towards the trust score.
       batch.update(_db.collection('reviews').doc(r.id), {
         'hidden': uphold,
-        'appeal.status': (uphold ? AppealStatus.upheld : AppealStatus.dismissed).key,
+        'appeal.status':
+            (uphold ? AppealStatus.upheld : AppealStatus.dismissed).key,
         'appeal.resolvedBy': adminId,
         'appeal.resolvedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
       batch.set(
         _db.collection('audit_logs').doc(),
-        ModerationMapper.auditEntry(
-            adminId, uphold ? 'appeal_upheld' : 'appeal_dismissed', 'reviews/${r.id}'),
+        ModerationMapper.auditEntry(adminId,
+            uphold ? 'appeal_upheld' : 'appeal_dismissed', 'reviews/${r.id}'),
       );
       await batch.commit();
     } catch (e) {
@@ -226,7 +244,8 @@ class ModerationRepositoryImpl implements ModerationRepository {
           (await q.count().get()).count ?? 0;
       final users = _db.collection('users');
       final props = _db.collection('properties');
-      final cutoff = Timestamp.fromDate(DateTime.now().subtract(const Duration(days: 30)));
+      final cutoff =
+          Timestamp.fromDate(DateTime.now().subtract(const Duration(days: 30)));
       final paid = _db
           .collection('payments')
           .where('status', isEqualTo: 'paid')
@@ -243,7 +262,9 @@ class ModerationRepositoryImpl implements ModerationRepository {
         count(_db.collection('leases').where('status', isEqualTo: 'active')),
         count(_db.collection('reports').where('status', isEqualTo: 'open')),
         count(_db.collection('fraud_flags').where('status', isEqualTo: 'open')),
-        count(_db.collection('reviews').where('appeal.status', isEqualTo: 'open')),
+        count(_db
+            .collection('reviews')
+            .where('appeal.status', isEqualTo: 'open')),
         paid.get(),
       ]);
       final sumSnap = results[10]! as AggregateQuerySnapshot;
@@ -266,8 +287,8 @@ class ModerationRepositoryImpl implements ModerationRepository {
   }
 }
 
-final moderationRepositoryProvider =
-    Provider<ModerationRepository>((ref) => ModerationRepositoryImpl(ref.watch(firestoreProvider)));
+final moderationRepositoryProvider = Provider<ModerationRepository>(
+    (ref) => ModerationRepositoryImpl(ref.watch(firestoreProvider)));
 
 final openReportsProvider = StreamProvider.autoDispose<List<Report>>(
     (ref) => ref.watch(moderationRepositoryProvider).watchOpenReports());

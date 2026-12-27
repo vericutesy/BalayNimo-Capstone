@@ -42,12 +42,14 @@ class MatchCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${r.compatibilityPct}% compatible',
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800)),
-                Text(r.level.label, style: theme.textTheme.bodySmall),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${r.compatibilityPct}% compatible',
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(r.level.label, style: theme.textTheme.bodySmall),
+                  ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('${r.suitabilityScore}',
@@ -65,7 +67,8 @@ class MatchCard extends StatelessWidget {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(value: c.score, minHeight: 8),
+                    child:
+                        LinearProgressIndicator(value: c.score, minHeight: 8),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -85,7 +88,9 @@ class MatchCard extends StatelessWidget {
                 Icon(Icons.warning_amber_rounded,
                     size: 18, color: theme.colorScheme.error),
                 const SizedBox(width: 6),
-                Expanded(child: Text(d, style: TextStyle(color: theme.colorScheme.error))),
+                Expanded(
+                    child: Text(d,
+                        style: TextStyle(color: theme.colorScheme.error))),
               ]),
           ],
           const SizedBox(height: 8),

@@ -27,8 +27,10 @@ class AppStrings {
   // Validation
   static const required = 'This field is required';
   static const invalidEmail = 'Enter a valid email address';
-  static const invalidPhone = 'Enter a valid PH mobile number (e.g. 09171234567)';
-  static const passwordShort = 'Use at least 8 characters with a letter and a number';
+  static const invalidPhone =
+      'Enter a valid PH mobile number (e.g. 09171234567)';
+  static const passwordShort =
+      'Use at least 8 characters with a letter and a number';
   static const passwordMismatch = 'Passwords do not match';
 
   // Verification
@@ -116,4 +118,3 @@ class AppStrings {
   static const changeLocationOnMap = 'Change location on map';
   static const availableFrom = 'Available from';
 }
-

@@ -17,7 +17,8 @@ class NotificationMapper {
 
   static AppNotification fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
-    final data = ((d['data'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v'));
+    final data =
+        ((d['data'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v'));
     return AppNotification(
       id: doc.id,
       type: (d['type'] as String?) ?? '',
@@ -34,7 +35,8 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   NotificationsRepositoryImpl(this._db);
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('notifications');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('notifications');
 
   @override
   Stream<List<AppNotification>> watchMine(String uid) => _col
@@ -80,7 +82,8 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
     (ref) => NotificationsRepositoryImpl(ref.watch(firestoreProvider)));
 
-final myNotificationsProvider = StreamProvider.autoDispose<List<AppNotification>>((ref) {
+final myNotificationsProvider =
+    StreamProvider.autoDispose<List<AppNotification>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null) return const Stream.empty();
   return ref.watch(notificationsRepositoryProvider).watchMine(user.uid);

@@ -14,8 +14,8 @@ enum ReportTarget {
   final String key;
   final String label;
 
-  static ReportTarget parse(String? v) =>
-      ReportTarget.values.firstWhere((e) => e.key == v, orElse: () => ReportTarget.user);
+  static ReportTarget parse(String? v) => ReportTarget.values
+      .firstWhere((e) => e.key == v, orElse: () => ReportTarget.user);
 }
 
 enum ReportReason {
@@ -30,8 +30,8 @@ enum ReportReason {
   final String key;
   final String label;
 
-  static ReportReason parse(String? v) =>
-      ReportReason.values.firstWhere((e) => e.key == v, orElse: () => ReportReason.other);
+  static ReportReason parse(String? v) => ReportReason.values
+      .firstWhere((e) => e.key == v, orElse: () => ReportReason.other);
 }
 
 enum ReportStatus {
@@ -43,8 +43,8 @@ enum ReportStatus {
   final String key;
   final String label;
 
-  static ReportStatus parse(String? v) =>
-      ReportStatus.values.firstWhere((e) => e.key == v, orElse: () => ReportStatus.open);
+  static ReportStatus parse(String? v) => ReportStatus.values
+      .firstWhere((e) => e.key == v, orElse: () => ReportStatus.open);
 }
 
 class Report {
@@ -97,16 +97,22 @@ class ReportRules {
     required String details,
   }) {
     if (reason == null) return 'Choose what is wrong.';
-    if (type == ReportTarget.user && targetId == reporterId) return 'You cannot report yourself.';
+    if (type == ReportTarget.user && targetId == reporterId) {
+      return 'You cannot report yourself.';
+    }
     if (reason == ReportReason.other && details.trim().length < 10) {
       return 'Please describe the problem (at least 10 characters).';
     }
-    if (details.trim().length > maxDetails) return 'Keep the details under $maxDetails characters.';
+    if (details.trim().length > maxDetails) {
+      return 'Keep the details under $maxDetails characters.';
+    }
     return null;
   }
 
   static String? validateResolution(String note) =>
-      note.trim().length > maxResolution ? 'Keep the note under $maxResolution characters.' : null;
+      note.trim().length > maxResolution
+          ? 'Keep the note under $maxResolution characters.'
+          : null;
 
   /// Oldest first so nothing waits forever; reports without a timestamp yet go last.
   static List<Report> queue(Iterable<Report> reports) {
@@ -131,12 +137,13 @@ enum FlagStatus {
   final String key;
   final String label;
 
-  static FlagStatus parse(String? v) =>
-      FlagStatus.values.firstWhere((e) => e.key == v, orElse: () => FlagStatus.open);
+  static FlagStatus parse(String? v) => FlagStatus.values
+      .firstWhere((e) => e.key == v, orElse: () => FlagStatus.open);
 }
 
 class FlagSignal {
-  const FlagSignal({required this.code, required this.points, required this.detail});
+  const FlagSignal(
+      {required this.code, required this.points, required this.detail});
   final String code;
   final int points;
   final String detail;
@@ -224,7 +231,8 @@ class TransactionRules {
       p.createdAt != null &&
       now.difference(p.createdAt!) > stuckAfter;
 
-  static bool matches(Payment p, TransactionFilter f, DateTime now) => switch (f) {
+  static bool matches(Payment p, TransactionFilter f, DateTime now) =>
+      switch (f) {
         TransactionFilter.all => true,
         TransactionFilter.paid => p.status == PaymentStatus.paid,
         TransactionFilter.pending => p.status == PaymentStatus.pending,
@@ -232,8 +240,15 @@ class TransactionRules {
         TransactionFilter.stuck => isStuck(p, now),
       };
 
-  static TransactionSummary summarize(Iterable<Payment> payments, DateTime now) {
-    var paid = 0, paidC = 0, pending = 0, stuck = 0, failed = 0, fees = 0, count = 0;
+  static TransactionSummary summarize(
+      Iterable<Payment> payments, DateTime now) {
+    var paid = 0,
+        paidC = 0,
+        pending = 0,
+        stuck = 0,
+        failed = 0,
+        fees = 0,
+        count = 0;
     final byMethod = <String, int>{};
     for (final p in payments) {
       count++;
@@ -308,5 +323,9 @@ class SystemStats {
 
   /// Items waiting for an admin decision.
   int get needsAttention =>
-      pendingVerifications + pendingListings + openReports + openFlags + openAppeals;
+      pendingVerifications +
+      pendingListings +
+      openReports +
+      openFlags +
+      openAppeals;
 }

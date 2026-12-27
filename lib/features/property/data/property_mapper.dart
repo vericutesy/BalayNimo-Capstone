@@ -62,7 +62,12 @@ class PropertyMapper {
         'verificationStatus': ListingVerification.unverified.name,
         'hasPanorama': false,
         'panoramaSceneCount': 0,
-        'stats': {'views': 0, 'favorites': 0, 'inquiries': 0, 'applications': 0},
+        'stats': {
+          'views': 0,
+          'favorites': 0,
+          'inquiries': 0,
+          'applications': 0
+        },
         'createdAt': FieldValue.serverTimestamp(),
       },
     };
@@ -95,7 +100,8 @@ class PropertyMapper {
       description: (d['description'] as String?) ?? '',
       type: PropertyType.parse(d['type'] as String?),
       status: PropertyStatus.parse(d['status'] as String?),
-      verification: ListingVerification.parse(d['verificationStatus'] as String?),
+      verification:
+          ListingVerification.parse(d['verificationStatus'] as String?),
       rejectReason: d['verificationRejectReason'] as String?,
       priceCentavos: (d['priceCentavos'] as num?)?.toInt() ?? 0,
       depositMonths: (d['depositMonths'] as num?)?.toInt() ?? 0,

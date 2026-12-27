@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:balaynimo/core/error/failure.dart';
@@ -7,9 +8,12 @@ import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
 class KycDocument {
-  const KycDocument({required this.docType, required this.url});
+  const KycDocument(
+      {required this.docType, required this.url, this.idType, this.idInfo});
   final String docType;
   final String url;
+  final String? idType;
+  final Map<String, dynamic>? idInfo;
 }
 
 abstract class AdminRepository {
@@ -26,9 +30,8 @@ abstract class AdminRepository {
 }
 
 class AdminRepositoryImpl implements AdminRepository {
-  AdminRepositoryImpl(this._db, this._storage);
+  AdminRepositoryImpl(this._db, FirebaseStorage watch);
   final FirebaseFirestore _db;
-  final FirebaseStorage _storage;
 
   @override
   Stream<List<AppUser>> watchPendingVerifications() => _db
@@ -56,9 +59,15 @@ class AdminRepositoryImpl implements AdminRepository {
           .get();
       return await Future.wait(snap.docs.map((d) async {
         final data = d.data();
-        final url =
-            await _storage.ref(data['storagePath'] as String).getDownloadURL();
-        return KycDocument(docType: data['docType'] as String, url: url);
+        final url = await Supabase.instance.client.storage
+            .from('verification-docs')
+            .createSignedUrl(data['storagePath'] as String, 3600);
+        return KycDocument(
+          docType: data['docType'] as String,
+          url: url,
+          idType: data['idType'] as String?,
+          idInfo: data['idInfo'] as Map<String, dynamic>?,
+        );
       }));
     } catch (e) {
       throw Failure.from(e);
@@ -92,9 +101,10 @@ class AdminRepositoryImpl implements AdminRepository {
         });
       }
       batch.update(_db.collection('users').doc(uid), {
-        'verificationStatus':
-            (approve ? VerificationStatus.verified : VerificationStatus.rejected)
-                .name,
+        'verificationStatus': (approve
+                ? VerificationStatus.verified
+                : VerificationStatus.rejected)
+            .name,
         if (!approve) 'verificationRejectReason': reason,
         if (approve) 'verificationRejectReason': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),

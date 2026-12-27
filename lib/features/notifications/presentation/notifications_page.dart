@@ -10,7 +10,10 @@ IconData notificationIcon(String type) => switch (type) {
       'message' => Icons.chat_bubble_outline,
       'application' || 'visit' => Icons.assignment_outlined,
       'lease' => Icons.description_outlined,
-      'payment_received' || 'rent_reminder' || 'rent_overdue' => Icons.payments_outlined,
+      'payment_received' ||
+      'rent_reminder' ||
+      'rent_overdue' =>
+        Icons.payments_outlined,
       'maintenance' => Icons.build_outlined,
       'predictive_alert' => Icons.insights_outlined,
       'listing' => Icons.home_work_outlined,
@@ -32,7 +35,9 @@ class NotificationsPage extends ConsumerWidget {
           TextButton(
             onPressed: () {
               final items = async.valueOrNull;
-              if (items != null) repo.markAllRead(NotificationRules.unreadIds(items));
+              if (items != null) {
+                repo.markAllRead(NotificationRules.unreadIds(items));
+              }
             },
             child: const Text('Mark all read'),
           ),
@@ -40,10 +45,13 @@ class NotificationsPage extends ConsumerWidget {
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load notifications.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load notifications.')),
         data: (all) {
           final items = NotificationRules.sorted(all);
-          if (items.isEmpty) return const Center(child: Text('You are all caught up.'));
+          if (items.isEmpty) {
+            return const Center(child: Text('You are all caught up.'));
+          }
           return ListView.separated(
             itemCount: items.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
@@ -63,7 +71,8 @@ class NotificationsPage extends ConsumerWidget {
                   leading: Icon(notificationIcon(n.type)),
                   title: Text(n.title,
                       style: TextStyle(
-                          fontWeight: n.read ? FontWeight.w500 : FontWeight.w800)),
+                          fontWeight:
+                              n.read ? FontWeight.w500 : FontWeight.w800)),
                   subtitle: Text(
                       '${n.body}${n.createdAt == null ? '' : '\n${fmt.format(n.createdAt!)}'}'),
                   isThreeLine: n.createdAt != null,

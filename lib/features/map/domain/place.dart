@@ -45,12 +45,14 @@ class Place {
     final road = pick(['road', 'pedestrian', 'residential']);
     final house = pick(['house_number']);
     return Place(
-      label: (json['display_name'] as String?) ?? (json['name'] as String?) ?? '',
+      label:
+          (json['display_name'] as String?) ?? (json['name'] as String?) ?? '',
       lat: lat,
       lng: lng,
       street: [house, road].where((s) => s.isNotEmpty).join(' '),
       // In the Philippines Nominatim usually puts the barangay in suburb/quarter.
-      barangay: pick(['suburb', 'quarter', 'neighbourhood', 'village', 'hamlet']),
+      barangay:
+          pick(['suburb', 'quarter', 'neighbourhood', 'village', 'hamlet']),
       city: pick(['city', 'town', 'municipality', 'city_district']),
       province: pick(['province', 'state_district', 'state']),
       zip: pick(['postcode']),

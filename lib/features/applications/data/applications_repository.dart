@@ -13,7 +13,8 @@ abstract class ApplicationsRepository {
   /// Creates the application, or re-submits a withdrawn one.
   Future<void> apply(RentalApplication a);
   Future<void> withdraw(String id);
-  Future<void> setStatus(String id, ApplicationStatus status, {String? rejectReason});
+  Future<void> setStatus(String id, ApplicationStatus status,
+      {String? rejectReason});
   Future<void> proposeVisit(String id, DateTime at);
   Future<void> respondToVisit(String id, {required bool accept});
   Future<void> completeVisit(String id);
@@ -76,7 +77,8 @@ class ApplicationMapper {
       visitAt: ts('visitAt'),
       visitStatus: VisitStatus.parse(d['visitStatus'] as String?),
       tenantVerified: (d['tenantVerified'] as bool?) ?? false,
-      match: MatchSnapshot.fromMap((d['match'] as Map?)?.cast<String, dynamic>()),
+      match:
+          MatchSnapshot.fromMap((d['match'] as Map?)?.cast<String, dynamic>()),
       createdAt: ts('createdAt'),
       updatedAt: ts('updatedAt'),
     );
@@ -87,7 +89,8 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
   ApplicationsRepositoryImpl(this._db);
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('applications');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('applications');
 
   Stream<List<RentalApplication>> _list(String field, String uid) => _col
       .where(field, isEqualTo: uid)
@@ -97,10 +100,12 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
       .map((s) => s.docs.map(ApplicationMapper.fromDoc).toList());
 
   @override
-  Stream<List<RentalApplication>> watchForTenant(String uid) => _list('tenantId', uid);
+  Stream<List<RentalApplication>> watchForTenant(String uid) =>
+      _list('tenantId', uid);
 
   @override
-  Stream<List<RentalApplication>> watchForLandlord(String uid) => _list('landlordId', uid);
+  Stream<List<RentalApplication>> watchForLandlord(String uid) =>
+      _list('landlordId', uid);
 
   @override
   Stream<RentalApplication?> watch(String id) => _col
@@ -110,7 +115,9 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
 
   Future<void> _update(String id, Map<String, dynamic> data) async {
     try {
-      await _col.doc(id).update({...data, 'updatedAt': FieldValue.serverTimestamp()});
+      await _col
+          .doc(id)
+          .update({...data, 'updatedAt': FieldValue.serverTimestamp()});
     } catch (e) {
       throw Failure.from(e);
     }
@@ -122,7 +129,8 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
       final ref = _col.doc(a.id);
       final existing = await ref.get();
       if (existing.exists) {
-        final status = ApplicationStatus.parse(existing.data()?['status'] as String?);
+        final status =
+            ApplicationStatus.parse(existing.data()?['status'] as String?);
         if (!ApplicationRules.tenantCanReapply(status)) {
           throw const Failure('You already applied for this home.');
         }
@@ -140,7 +148,8 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
       _update(id, {'status': ApplicationStatus.withdrawn.key});
 
   @override
-  Future<void> setStatus(String id, ApplicationStatus status, {String? rejectReason}) =>
+  Future<void> setStatus(String id, ApplicationStatus status,
+          {String? rejectReason}) =>
       _update(id, {
         'status': status.key,
         if (rejectReason != null) 'rejectReason': rejectReason,
@@ -153,8 +162,10 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
       });
 
   @override
-  Future<void> respondToVisit(String id, {required bool accept}) => _update(id, {
-        'visitStatus': (accept ? VisitStatus.confirmed : VisitStatus.declined).key,
+  Future<void> respondToVisit(String id, {required bool accept}) =>
+      _update(id, {
+        'visitStatus':
+            (accept ? VisitStatus.confirmed : VisitStatus.declined).key,
       });
 
   @override
@@ -165,7 +176,8 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
 final applicationsRepositoryProvider = Provider<ApplicationsRepository>(
     (ref) => ApplicationsRepositoryImpl(ref.watch(firestoreProvider)));
 
-final myApplicationsProvider = StreamProvider.autoDispose<List<RentalApplication>>((ref) {
+final myApplicationsProvider =
+    StreamProvider.autoDispose<List<RentalApplication>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null) return const Stream.empty();
   final repo = ref.watch(applicationsRepositoryProvider);
@@ -174,6 +186,6 @@ final myApplicationsProvider = StreamProvider.autoDispose<List<RentalApplication
       : repo.watchForTenant(user.uid);
 });
 
-final applicationProvider =
-    StreamProvider.autoDispose.family<RentalApplication?, String>(
+final applicationProvider = StreamProvider.autoDispose
+    .family<RentalApplication?, String>(
         (ref, id) => ref.watch(applicationsRepositoryProvider).watch(id));

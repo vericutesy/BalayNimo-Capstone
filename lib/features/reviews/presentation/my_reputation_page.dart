@@ -37,14 +37,16 @@ class MyReputationPage extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, __) => const Text('Could not load reviews.'),
                 data: (list) => list.isEmpty
-                    ? const Text('No reviews yet. They appear after a lease ends or has run for 30 days.')
+                    ? const Text(
+                        'No reviews yet. They appear after a lease ends or has run for 30 days.')
                     : Column(children: [
                         for (final r in list)
                           ReviewTile(
                             r,
                             trailing: ReviewRules.canAppeal(r, me.uid)
                                 ? TextButton(
-                                    onPressed: () => appealReview(context, ref, r),
+                                    onPressed: () =>
+                                        appealReview(context, ref, r),
                                     child: const Text('Appeal this review'),
                                   )
                                 : null,
@@ -64,14 +66,16 @@ class _ScoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final score = me.trustScore;
-    final parts = me.trustBreakdown.entries.where((e) => MyReputationPage._labels.containsKey(e.key));
+    final parts = me.trustBreakdown.entries
+        .where((e) => MyReputationPage._labels.containsKey(e.key));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Text(score == null ? '--' : '${score.round()}',
-                style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
+                style: theme.textTheme.displaySmall
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(score == null
@@ -85,12 +89,15 @@ class _ScoreCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(children: [
-                  SizedBox(width: 130, child: Text(MyReputationPage._labels[e.key]!)),
+                  SizedBox(
+                      width: 130,
+                      child: Text(MyReputationPage._labels[e.key]!)),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
-                          value: (e.value.toDouble() / 100).clamp(0, 1), minHeight: 8),
+                          value: (e.value.toDouble() / 100).clamp(0, 1),
+                          minHeight: 8),
                     ),
                   ),
                   const SizedBox(width: 10),

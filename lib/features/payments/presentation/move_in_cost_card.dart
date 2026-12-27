@@ -25,7 +25,8 @@ class MoveInCostCard extends StatelessWidget {
           child: Row(children: [
             Expanded(child: Text(k)),
             Text(v,
-                style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
+                style: TextStyle(
+                    fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
           ]),
         );
     return Card(
@@ -39,7 +40,8 @@ class MoveInCostCard extends StatelessWidget {
           const Divider(),
           row('Due before move-in', Money.peso(total), bold: true),
           const SizedBox(height: 4),
-          Text('Then ${Money.peso(p.priceCentavos)} every month. Utilities are not included.',
+          Text(
+              'Then ${Money.peso(p.priceCentavos)} every month. Utilities are not included.',
               style: theme.textTheme.bodySmall),
         ]),
       ),

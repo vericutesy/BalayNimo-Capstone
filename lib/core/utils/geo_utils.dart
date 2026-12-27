@@ -11,7 +11,9 @@ class GeoMath {
     final dLat = rad(lat2 - lat1);
     final dLng = rad(lng2 - lng1);
     final a = math.pow(math.sin(dLat / 2), 2) +
-        math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLng / 2), 2);
     return 2 * _earthRadiusKm * math.asin(math.min(1, math.sqrt(a)));
   }
 

@@ -31,6 +31,14 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
   bool _busy = false;
 
   String? _idType;
+  final _info = <String, String>{};
+  static const _infoLabels = {
+    'name': 'Full name (as on ID)',
+    'idNumber': 'ID number',
+    'birthdate': 'Birthdate (MM/DD/YYYY)',
+    'address': 'Address on ID',
+    'expiry': 'Expiry date (optional)',
+  };
   static const _idTypes = [
     'Philippine National ID (PhilSys)',
     'Passport',
@@ -86,9 +94,12 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
 
   Future<void> _submit(AppUser user) async {
     final ok = await runGuarded(context, (b) => setState(() => _busy = b), () {
-      return ref
-          .read(verificationRepositoryProvider)
-          .submit(uid: user.uid, idType: _idType!, files: Map.of(_files));
+      return ref.read(verificationRepositoryProvider).submit(
+            uid: user.uid,
+            idType: _idType!,
+            idInfo: Map.of(_info),
+            files: Map.of(_files),
+          );
     });
     if (ok && mounted) {
       showMessage(context, 'Submitted. An admin will review your documents.');
@@ -105,7 +116,10 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     final required = requiredDocsFor(user.role);
     final canEdit = user.verificationStatus == VerificationStatus.unverified ||
         user.verificationStatus == VerificationStatus.rejected;
-    final ready = _idType != null && required.every(_files.containsKey);
+    final ready = _idType != null &&
+        required.every(_files.containsKey) &&
+        _infoLabels.keys
+            .every((k) => k == 'expiry' || (_info[k] ?? '').trim().isNotEmpty);
 
     if (!canEdit) {
       final pending = user.verificationStatus == VerificationStatus.pending;
@@ -148,82 +162,112 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.verification)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Row(children: [
-            VerificationChip(user.verificationStatus),
-          ]),
-          if (user.verificationStatus == VerificationStatus.rejected &&
-              user.verificationRejectReason != null) ...[
+    return PopScope(
+      canPop: _idType == null &&
+          _files.isEmpty &&
+          _info.values.every((v) => v.isEmpty),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Discard changes?'),
+            content: const Text('Your information and photos will be lost.'),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Stay')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Discard')),
+            ],
+          ),
+        );
+        if (leave == true && context.mounted) context.pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text(AppStrings.verification)),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Row(children: [VerificationChip(user.verificationStatus)]),
+            if (user.verificationStatus == VerificationStatus.rejected &&
+                user.verificationRejectReason != null) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text('Reason: ${user.verificationRejectReason}'),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text('Reason: ${user.verificationRejectReason}'),
+            Text(
+              user.role == UserRole.landlord
+                  ? 'Landlords must verify before publishing listings. Upload clear, readable photos.'
+                  : 'Verify your identity to apply for rentals. Upload clear, readable photos.',
+            ),
+            const SizedBox(height: 12),
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('Before you upload'),
+                subtitle: Text(
+                    'Your ID must be clear and readable. Avoid glare and blur, and make sure all four corners are visible.'),
               ),
             ),
-          ],
-          const SizedBox(height: 12),
-          Text(
-            user.role == UserRole.landlord
-                ? 'Landlords must verify before publishing listings. Upload clear, readable photos.'
-                : 'Verify your identity to apply for rentals. Upload clear, readable photos.',
-          ),
-          const SizedBox(height: 12),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.info_outline),
-              title: Text('Before you upload'),
-              subtitle: Text(
-                  'Your ID must be clear and readable. Avoid glare and blur, and make sure all four corners are visible.'),
-            ),
-          ),
-          const SizedBox(height: 20),
-          DropdownButtonFormField<String>(
-            initialValue: _idType,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Type of valid ID'),
-            items: [
-              for (final t in _idTypes)
-                DropdownMenuItem(value: t, child: Text(t)),
-            ],
-            onChanged:
-                canEdit && !_busy ? (v) => setState(() => _idType = v) : null,
-          ),
-          const SizedBox(height: 14),
-          for (final type in required) ...[
-            _DocTile(
-              label: _label(type),
-              bytes: _files[type],
-              enabled: canEdit && !_busy,
-              onTap: () => _chooseSource(type),
+            const SizedBox(height: 20),
+            DropdownButtonFormField<String>(
+              initialValue: _idType,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Type of valid ID'),
+              items: [
+                for (final t in _idTypes)
+                  DropdownMenuItem(value: t, child: Text(t)),
+              ],
+              onChanged:
+                  canEdit && !_busy ? (v) => setState(() => _idType = v) : null,
             ),
             const SizedBox(height: 14),
-          ],
-          const SizedBox(height: 8),
-          if (canEdit && !ready)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text(
-                'Select a valid ID type and upload all required photos to submit.',
-                textAlign: TextAlign.center,
+            if (canEdit)
+              for (final f in _infoLabels.entries) ...[
+                TextFormField(
+                  decoration: InputDecoration(labelText: f.value),
+                  onChanged: (v) => setState(() => _info[f.key] = v),
+                ),
+                const SizedBox(height: 14),
+              ],
+            for (final type in required) ...[
+              _DocTile(
+                label: _label(type),
+                bytes: _files[type],
+                enabled: canEdit && !_busy,
+                onTap: () => _chooseSource(type),
               ),
-            ),
-          if (canEdit)
-            FilledButton(
-              onPressed: (ready && !_busy) ? () => _submit(user) : null,
-              child: _busy
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : const Text(AppStrings.submitForReview),
-            ),
-        ],
+              const SizedBox(height: 14),
+            ],
+            const SizedBox(height: 8),
+            if (canEdit && !ready)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Select a valid ID type and upload all required photos to submit.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            if (canEdit)
+              FilledButton(
+                onPressed: (ready && !_busy) ? () => _submit(user) : null,
+                child: _busy
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : const Text(AppStrings.submitForReview),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -8,7 +8,8 @@ import 'package:balaynimo/features/search/domain/property_search.dart';
 
 /// Shows the advanced-filter sheet and returns the new filter (or null if
 /// dismissed). Query and sort are preserved from [current].
-Future<PropertyFilter?> showFilterSheet(BuildContext context, PropertyFilter current) {
+Future<PropertyFilter?> showFilterSheet(
+    BuildContext context, PropertyFilter current) {
   return showModalBottomSheet<PropertyFilter>(
     context: context,
     isScrollControlled: true,
@@ -126,13 +127,17 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final h = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final h = Theme.of(context)
+        .textTheme
+        .titleSmall
+        ?.copyWith(fontWeight: FontWeight.w700);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.9,
       maxChildSize: 0.95,
       builder: (context, scroll) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Column(children: [
           Expanded(
             child: ListView(
@@ -228,7 +233,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: TextField(
                       controller: _lease,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Lease (months)'),
+                      decoration:
+                          const InputDecoration(labelText: 'Lease (months)'),
                     ),
                   ),
                 ]),
@@ -236,7 +242,9 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Move in by'),
-                  subtitle: Text(_availableBy == null ? 'Any date' : Dates.short(_availableBy!)),
+                  subtitle: Text(_availableBy == null
+                      ? 'Any date'
+                      : Dates.short(_availableBy!)),
                   trailing: _availableBy == null
                       ? const Icon(Icons.calendar_month)
                       : IconButton(
@@ -253,8 +261,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                     FilterChip(
                       label: Text(f.label),
                       selected: _furnishings.contains(f),
-                      onSelected: (s) => setState(
-                          () => s ? _furnishings.add(f) : _furnishings.remove(f)),
+                      onSelected: (s) => setState(() =>
+                          s ? _furnishings.add(f) : _furnishings.remove(f)),
                     ),
                 ]),
                 SwitchListTile(
@@ -289,8 +297,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                     FilterChip(
                       label: Text(a),
                       selected: _amenities.contains(a),
-                      onSelected: (s) =>
-                          setState(() => s ? _amenities.add(a) : _amenities.remove(a)),
+                      onSelected: (s) => setState(
+                          () => s ? _amenities.add(a) : _amenities.remove(a)),
                     ),
                 ]),
               ],
@@ -299,7 +307,8 @@ class _FilterSheetState extends State<_FilterSheet> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: FilledButton(onPressed: _apply, child: const Text('Show results')),
+              child: FilledButton(
+                  onPressed: _apply, child: const Text('Show results')),
             ),
           ),
         ]),

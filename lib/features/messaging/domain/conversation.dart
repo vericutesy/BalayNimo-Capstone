@@ -55,12 +55,15 @@ class ConversationRules {
 
   static const maxLength = 1000;
 
-  static String idFor(String tenantId, String propertyId) => '${tenantId}_$propertyId';
+  static String idFor(String tenantId, String propertyId) =>
+      '${tenantId}_$propertyId';
 
   /// Unread = last message is from the other person and newer than my last visit.
   static bool isUnread(Conversation c, String me) {
     final at = c.lastMessageAt;
-    if (at == null || c.lastSenderId == null || c.lastSenderId == me) return false;
+    if (at == null || c.lastSenderId == null || c.lastSenderId == me) {
+      return false;
+    }
     final seen = c.lastRead[me];
     return seen == null || seen.isBefore(at);
   }
@@ -85,7 +88,9 @@ class ConversationRules {
   static String? validate(String text) {
     final t = text.trim();
     if (t.isEmpty) return 'Write a message first.';
-    if (t.length > maxLength) return 'Message is too long (max $maxLength characters).';
+    if (t.length > maxLength) {
+      return 'Message is too long (max $maxLength characters).';
+    }
     return null;
   }
 

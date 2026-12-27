@@ -24,7 +24,9 @@ Future<bool> runGuarded(
     await action();
     return true;
   } catch (e) {
-    if (context.mounted) showMessage(context, Failure.from(e).message, error: true);
+    if (context.mounted) {
+      showMessage(context, Failure.from(e).message, error: true);
+    }
     return false;
   } finally {
     setBusy(false);
@@ -39,9 +41,21 @@ class VerificationChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, icon, color) = switch (status) {
       VerificationStatus.verified => ('Verified', Icons.verified, Colors.green),
-      VerificationStatus.pending => ('Under review', Icons.hourglass_top, Colors.orange),
-      VerificationStatus.rejected => ('Rejected', Icons.error_outline, Colors.red),
-      VerificationStatus.unverified => ('Not verified', Icons.shield_outlined, Colors.grey),
+      VerificationStatus.pending => (
+          'Under review',
+          Icons.hourglass_top,
+          Colors.orange
+        ),
+      VerificationStatus.rejected => (
+          'Rejected',
+          Icons.error_outline,
+          Colors.red
+        ),
+      VerificationStatus.unverified => (
+          'Not verified',
+          Icons.shield_outlined,
+          Colors.grey
+        ),
     };
     return Chip(
       avatar: Icon(icon, size: 18, color: color),

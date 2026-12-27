@@ -19,7 +19,8 @@ class InspectionsSection extends ConsumerWidget {
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: Text('Inspections', style: theme.textTheme.titleMedium)),
+        Expanded(
+            child: Text('Inspections', style: theme.textTheme.titleMedium)),
         TextButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => _NewInspectionPage(lease: lease, uid: uid))),
@@ -41,7 +42,9 @@ class InspectionsSection extends ConsumerWidget {
                       subtitle: Text([
                         if (i.createdAt != null) Dates.short(i.createdAt!),
                         if (i.damagedCount > 0) '${i.damagedCount} damaged',
-                        i.acknowledgedBy == null ? 'Not acknowledged' : 'Acknowledged',
+                        i.acknowledgedBy == null
+                            ? 'Not acknowledged'
+                            : 'Acknowledged',
                       ].join(' · ')),
                       children: [
                         for (final it in i.items)
@@ -59,7 +62,8 @@ class InspectionsSection extends ConsumerWidget {
                           Padding(
                             padding: const EdgeInsets.all(12),
                             child: Align(
-                                alignment: Alignment.centerLeft, child: Text(i.notes)),
+                                alignment: Alignment.centerLeft,
+                                child: Text(i.notes)),
                           ),
                         if (i.acknowledgedBy == null && i.createdBy != uid)
                           Padding(
@@ -128,7 +132,9 @@ class _NewInspectionPageState extends ConsumerState<_NewInspectionPage> {
     final ok = await runGuarded(
       context,
       (b) => setState(() => _busy = b),
-      () => ref.read(leasesRepositoryProvider).addInspection(widget.lease.id, insp),
+      () => ref
+          .read(leasesRepositoryProvider)
+          .addInspection(widget.lease.id, insp),
     );
     if (ok && mounted) Navigator.of(context).pop();
   }

@@ -10,16 +10,25 @@ import 'package:balaynimo/features/payments/data/payments_repository.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 
 /// Combines the five landlord streams the app already listens to; nothing new is read from Firestore.
-final analyticsProvider = Provider.autoDispose<AsyncValue<LandlordAnalytics>>((ref) {
+final analyticsProvider =
+    Provider.autoDispose<AsyncValue<LandlordAnalytics>>((ref) {
   final leases = ref.watch(myLeasesProvider);
   final payments = ref.watch(myPaymentsProvider);
   final maintenance = ref.watch(myMaintenanceProvider);
   final applications = ref.watch(myApplicationsProvider);
   final properties = ref.watch(myListingsProvider);
 
-  final all = <AsyncValue<Object?>>[leases, payments, maintenance, applications, properties];
+  final all = <AsyncValue<Object?>>[
+    leases,
+    payments,
+    maintenance,
+    applications,
+    properties
+  ];
   for (final a in all) {
-    if (a.hasError && !a.hasValue) return AsyncValue.error(a.error!, a.stackTrace ?? StackTrace.current);
+    if (a.hasError && !a.hasValue) {
+      return AsyncValue.error(a.error!, a.stackTrace ?? StackTrace.current);
+    }
   }
   if (all.any((a) => !a.hasValue)) return const AsyncValue.loading();
 
@@ -43,7 +52,8 @@ class AnalyticsPage extends ConsumerWidget {
       appBar: AppBar(title: const Text('Analytics')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load your analytics.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load your analytics.')),
         data: (a) => _Dashboard(a),
       ),
     );
@@ -67,13 +77,15 @@ class _Dashboard extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Wrap(spacing: 10, runSpacing: 10, children: [
         _Tile('Income this month', Money.peso(a.incomeThisMonthCentavos)),
-        _Tile('Last 12 months', Money.compactPeso(a.incomeLast12MonthsCentavos)),
+        _Tile(
+            'Last 12 months', Money.compactPeso(a.incomeLast12MonthsCentavos)),
         _Tile('Occupancy', AnalyticsRules.pctLabel(a.occupancyPct),
             note: '${a.occupiedCount} of ${a.listedCount} listings'),
         _Tile('Collection rate', AnalyticsRules.pctLabel(a.collectionRatePct),
             note: 'rent paid on time or covered'),
         _Tile('Overdue rent', Money.peso(a.overdueCentavos),
-            note: '${a.overdueTenants} tenant${a.overdueTenants == 1 ? '' : 's'}',
+            note:
+                '${a.overdueTenants} tenant${a.overdueTenants == 1 ? '' : 's'}',
             warn: a.overdueCentavos > 0),
         _Tile('Leases ending soon', '${a.expiringSoon}',
             note: 'within ${AnalyticsRules.expiringDays} days'),
@@ -90,16 +102,21 @@ class _Dashboard extends StatelessWidget {
       Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _Row('Open requests', '${m.open}'),
             _Row('Past their target time', '${m.overdue}', warn: m.overdue > 0),
             _Row('Resolved', '${m.resolved}'),
-            _Row('Average time to resolve', AnalyticsRules.hoursLabel(m.avgResolutionHours)),
-            _Row('Fixed within target', AnalyticsRules.pctLabel(m.withinTargetPct)),
-            _Row('Repair cost (12 months)', Money.peso(m.costLast12MonthsCentavos)),
+            _Row('Average time to resolve',
+                AnalyticsRules.hoursLabel(m.avgResolutionHours)),
+            _Row('Fixed within target',
+                AnalyticsRules.pctLabel(m.withinTargetPct)),
+            _Row('Repair cost (12 months)',
+                Money.peso(m.costLast12MonthsCentavos)),
             if (m.byCategory.isNotEmpty) ...[
               const Divider(height: 20),
-              for (final e in (m.byCategory.entries.toList()
+              for (final e
+                  in (m.byCategory.entries.toList()
                     ..sort((x, y) => y.value.compareTo(x.value))))
                 _Row(e.key.label, '${e.value}'),
             ],
@@ -118,8 +135,10 @@ class _Dashboard extends StatelessWidget {
             _FunnelBar('Approved', f.approved, f.views),
             _FunnelBar('Leased', f.leased, f.views),
             const SizedBox(height: 8),
-            _Row('Views to applications', AnalyticsRules.pctLabel(f.viewToApplicationPct)),
-            _Row('Applications to leases', AnalyticsRules.pctLabel(f.applicationToLeasePct)),
+            _Row('Views to applications',
+                AnalyticsRules.pctLabel(f.viewToApplicationPct)),
+            _Row('Applications to leases',
+                AnalyticsRules.pctLabel(f.applicationToLeasePct)),
           ]),
         ),
       ),
@@ -129,9 +148,11 @@ class _Dashboard extends StatelessWidget {
         Card(
           child: ListTile(
             title: Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${p.views} views, ${p.favorites} saved, ${p.inquiries} inquiries, '
+            subtitle: Text(
+                '${p.views} views, ${p.favorites} saved, ${p.inquiries} inquiries, '
                 '${p.applications} applications'),
-            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            trailing:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(p.occupied ? 'Occupied' : p.status.label),
               if (p.conversionPct != null)
                 Text('${p.conversionPct!.toStringAsFixed(1)}% convert',
@@ -148,7 +169,18 @@ class _Dashboard extends StatelessWidget {
   }
 
   static String _monthLetter(int month) => const [
-        'J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'
+        'J',
+        'F',
+        'M',
+        'A',
+        'M',
+        'J',
+        'J',
+        'A',
+        'S',
+        'O',
+        'N',
+        'D'
       ][month - 1];
 }
 
@@ -168,7 +200,8 @@ class _Tile extends StatelessWidget {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: theme.textTheme.bodySmall),
             const SizedBox(height: 4),
             Text(value,
@@ -216,7 +249,8 @@ class _FunnelBar extends StatelessWidget {
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(value: max == 0 ? 0 : value / max, minHeight: 10),
+              child: LinearProgressIndicator(
+                  value: max == 0 ? 0 : value / max, minHeight: 10),
             ),
           ),
           SizedBox(width: 44, child: Text('$value', textAlign: TextAlign.end)),
@@ -232,7 +266,8 @@ class BarDatum {
 
 /// A dependency-free bar chart (keeps the build light; swap for fl_chart if richer charts are wanted).
 class BarChartCard extends StatelessWidget {
-  const BarChartCard({super.key, required this.bars, required this.format, this.height = 150});
+  const BarChartCard(
+      {super.key, required this.bars, required this.format, this.height = 150});
   final List<BarDatum> bars;
   final String Function(double) format;
   final double height;
@@ -252,39 +287,47 @@ class BarChartCard extends StatelessWidget {
             : Column(children: [
                 SizedBox(
                   height: height,
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    for (final b in bars)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Tooltip(
-                            message: format(b.value),
-                            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                              Text(b.value == 0 ? '' : format(b.value),
-                                  style: const TextStyle(fontSize: 8),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.clip),
-                              const SizedBox(height: 2),
-                              Container(
-                                height: (height - 24) * (b.value / maxV),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary,
-                                  borderRadius:
-                                      const BorderRadius.vertical(top: Radius.circular(4)),
-                                ),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (final b in bars)
+                          Expanded(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 2),
+                              child: Tooltip(
+                                message: format(b.value),
+                                child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(b.value == 0 ? '' : format(b.value),
+                                          style: const TextStyle(fontSize: 8),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.clip),
+                                      const SizedBox(height: 2),
+                                      Container(
+                                        height:
+                                            (height - 24) * (b.value / maxV),
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme.primary,
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                  top: Radius.circular(4)),
+                                        ),
+                                      ),
+                                    ]),
                               ),
-                            ]),
+                            ),
                           ),
-                        ),
-                      ),
-                  ]),
+                      ]),
                 ),
                 const SizedBox(height: 4),
                 Row(children: [
                   for (final b in bars)
                     Expanded(
                         child: Text(b.label,
-                            textAlign: TextAlign.center, style: theme.textTheme.bodySmall)),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall)),
                 ]),
               ]),
       ),

@@ -101,7 +101,8 @@ class PropertyCard extends StatelessWidget {
                 children: [
                   Row(children: [
                     Expanded(
-                      child: Text(p.title.isEmpty ? 'Untitled listing' : p.title,
+                      child: Text(
+                          p.title.isEmpty ? 'Untitled listing' : p.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium
@@ -113,7 +114,8 @@ class PropertyCard extends StatelessWidget {
                   Text(
                     [
                       p.address.oneLine.isEmpty ? '—' : p.address.oneLine,
-                      if (distanceKm != null) GeoMath.formatDistance(distanceKm!),
+                      if (distanceKm != null)
+                        GeoMath.formatDistance(distanceKm!),
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -150,7 +152,8 @@ class MatchBadge extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+      decoration:
+          BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
       child: Text('$pct% match',
           style: const TextStyle(
               color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),

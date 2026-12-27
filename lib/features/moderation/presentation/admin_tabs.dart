@@ -24,7 +24,9 @@ class AdminOverviewTab extends ConsumerWidget {
       child: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => ListView(children: const [
-          Padding(padding: EdgeInsets.all(24), child: Text('Could not load the overview. Pull down to retry.')),
+          Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('Could not load the overview. Pull down to retry.')),
         ]),
         data: (s) {
           final theme = Theme.of(context);
@@ -47,7 +49,8 @@ class AdminOverviewTab extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, children: [
-              _Stat('Users', '${s.users}', note: '${s.tenants} tenants, ${s.landlords} landlords'),
+              _Stat('Users', '${s.users}',
+                  note: '${s.tenants} tenants, ${s.landlords} landlords'),
               _Stat('Suspended', '${s.suspendedUsers}'),
               _Stat('Active listings', '${s.activeListings}'),
               _Stat('Active leases', '${s.activeLeases}'),
@@ -77,10 +80,13 @@ class _Stat extends StatelessWidget {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: theme.textTheme.bodySmall),
             const SizedBox(height: 4),
-            Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(value,
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             if (note != null) Text(note!, style: theme.textTheme.bodySmall),
           ]),
         ),
@@ -101,29 +107,36 @@ class AdminModerationTab extends ConsumerWidget {
     final appeals = ref.watch(openAppealsProvider);
     final theme = Theme.of(context);
 
-    Widget section<T>(String title, AsyncValue<List<T>> async, Widget Function(T) card) {
+    Widget section<T>(
+        String title, AsyncValue<List<T>> async, Widget Function(T) card) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 6),
-          child: Text('$title${async.valueOrNull == null ? '' : ' (${async.valueOrNull!.length})'}',
+          child: Text(
+              '$title${async.valueOrNull == null ? '' : ' (${async.valueOrNull!.length})'}',
               style: theme.textTheme.titleMedium),
         ),
         async.when(
           loading: () => const Padding(
-              padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator())),
           error: (_, __) => const Text('Could not load.'),
           data: (items) => items.isEmpty
-              ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Nothing open.'))
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Nothing open.'))
               : Column(children: [for (final i in items) card(i)]),
         ),
       ]);
     }
 
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-      section<FraudFlag>('Fraud flags', flags, (f) => _FlagCard(f)),
-      section<Report>('Reports', reports, (r) => _ReportCard(r)),
-      section<Review>('Review appeals', appeals, (r) => _AppealCard(r)),
-    ]);
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          section<FraudFlag>('Fraud flags', flags, (f) => _FlagCard(f)),
+          section<Report>('Reports', reports, (r) => _ReportCard(r)),
+          section<Review>('Review appeals', appeals, (r) => _AppealCard(r)),
+        ]);
   }
 }
 
@@ -138,11 +151,15 @@ Future<String?> _askNote(BuildContext context, String title) {
         maxLines: 3,
         maxLength: ReportRules.maxResolution,
         autofocus: true,
-        decoration: const InputDecoration(hintText: 'Note for the record (optional)'),
+        decoration:
+            const InputDecoration(hintText: 'Note for the record (optional)'),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Confirm')),
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(
+            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            child: const Text('Confirm')),
       ],
     ),
   );
@@ -158,7 +175,8 @@ class _ReportCard extends ConsumerWidget {
     final theme = Theme.of(context);
 
     Future<void> act(bool dismiss) async {
-      final note = await _askNote(context, dismiss ? 'Dismiss this report' : 'Mark as resolved');
+      final note = await _askNote(
+          context, dismiss ? 'Dismiss this report' : 'Mark as resolved');
       if (note == null || admin == null || !context.mounted) return;
       await runGuarded(
         context,
@@ -174,27 +192,39 @@ class _ReportCard extends ConsumerWidget {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Chip(label: Text(r.targetType.label), visualDensity: VisualDensity.compact),
+            Chip(
+                label: Text(r.targetType.label),
+                visualDensity: VisualDensity.compact),
             const SizedBox(width: 8),
-            Expanded(child: Text(r.reason.label, style: theme.textTheme.titleSmall)),
+            Expanded(
+                child: Text(r.reason.label, style: theme.textTheme.titleSmall)),
           ]),
           Text(r.targetTitle.isEmpty ? r.targetId : r.targetTitle),
-          Text('Reported by ${r.reporterName}${r.createdAt == null ? '' : ' on ${Dates.short(r.createdAt!)}'}',
+          Text(
+              'Reported by ${r.reporterName}${r.createdAt == null ? '' : ' on ${Dates.short(r.createdAt!)}'}',
               style: theme.textTheme.bodySmall),
-          if (r.details.isNotEmpty) ...[const SizedBox(height: 6), Text(r.details)],
+          if (r.details.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(r.details)
+          ],
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             if (r.targetType == ReportTarget.property)
               TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => PropertyDetailsPage(propertyId: r.targetId))),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) =>
+                            PropertyDetailsPage(propertyId: r.targetId))),
                 child: const Text('Open listing'),
               ),
-            TextButton(onPressed: () => act(true), child: const Text('Dismiss')),
-            FilledButton(onPressed: () => act(false), child: const Text('Resolve')),
+            TextButton(
+                onPressed: () => act(true), child: const Text('Dismiss')),
+            FilledButton(
+                onPressed: () => act(false), child: const Text('Resolve')),
           ]),
           if (r.targetType == ReportTarget.user)
-            Text('To act on a user, suspend them from the Users tab.', style: theme.textTheme.bodySmall),
+            Text('To act on a user, suspend them from the Users tab.',
+                style: theme.textTheme.bodySmall),
         ]),
       ),
     );
@@ -230,7 +260,8 @@ class _FlagCard extends ConsumerWidget {
             Icon(f.isHigh ? Icons.report : Icons.warning_amber_rounded),
             const SizedBox(width: 8),
             Expanded(child: Text(f.title, style: theme.textTheme.titleSmall)),
-            Text('Risk ${f.score}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('Risk ${f.score}',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 6),
           for (final s in f.signals)
@@ -242,14 +273,18 @@ class _FlagCard extends ConsumerWidget {
           Wrap(spacing: 8, children: [
             if (f.targetType == ReportTarget.property)
               TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => PropertyDetailsPage(propertyId: f.targetId))),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) =>
+                            PropertyDetailsPage(propertyId: f.targetId))),
                 child: const Text('Open listing'),
               ),
             TextButton(onPressed: () => act(false), child: const Text('Clear')),
-            FilledButton(onPressed: () => act(true), child: const Text('Confirm fraud')),
+            FilledButton(
+                onPressed: () => act(true), child: const Text('Confirm fraud')),
           ]),
-          Text('Flags are hints from simple rules, not verdicts. Reject or deactivate a confirmed listing from its page.',
+          Text(
+              'Flags are hints from simple rules, not verdicts. Reject or deactivate a confirmed listing from its page.',
               style: theme.textTheme.bodySmall),
         ]),
       ),
@@ -281,15 +316,20 @@ class _AppealCard extends ConsumerWidget {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           StarRow(r.rating.toDouble()),
-          Text('${r.reviewerName} about the ${r.revieweeRole.key} on ${r.propertyTitle}',
+          Text(
+              '${r.reviewerName} about the ${r.revieweeRole.key} on ${r.propertyTitle}',
               style: Theme.of(context).textTheme.bodySmall),
-          if (r.comment.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(r.comment)),
+          if (r.comment.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 6), child: Text(r.comment)),
           const Divider(height: 20),
           Text('Appeal: ${r.appeal?.reason ?? ''}'),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
-            TextButton(onPressed: () => act(false), child: const Text('Keep review')),
-            FilledButton(onPressed: () => act(true), child: const Text('Hide review')),
+            TextButton(
+                onPressed: () => act(false), child: const Text('Keep review')),
+            FilledButton(
+                onPressed: () => act(true), child: const Text('Hide review')),
           ]),
         ]),
       ),
@@ -299,8 +339,8 @@ class _AppealCard extends ConsumerWidget {
 
 // ------------------------------------------------------------ transactions
 
-final _paymentFilterProvider =
-    StateProvider.autoDispose<TransactionFilter>((ref) => TransactionFilter.all);
+final _paymentFilterProvider = StateProvider.autoDispose<TransactionFilter>(
+    (ref) => TransactionFilter.all);
 
 class AdminPaymentsTab extends ConsumerWidget {
   const AdminPaymentsTab({super.key});
@@ -322,14 +362,23 @@ class AdminPaymentsTab extends ConsumerWidget {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Latest ${s.count} transactions', style: theme.textTheme.titleSmall),
-                const SizedBox(height: 6),
-                Text('Paid ${Money.peso(s.paidCentavos)} (${s.paidCount}), late fees ${Money.peso(s.lateFeeCentavos)}'),
-                Text('${s.pendingCount} pending, ${s.stuckCount} stuck over 24 h, ${s.failedCount} failed',
-                    style: TextStyle(color: s.stuckCount > 0 ? theme.colorScheme.error : null)),
-                for (final e in s.byMethod.entries) Text('${e.key}: ${Money.peso(e.value)}'),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Latest ${s.count} transactions',
+                        style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 6),
+                    Text(
+                        'Paid ${Money.peso(s.paidCentavos)} (${s.paidCount}), late fees ${Money.peso(s.lateFeeCentavos)}'),
+                    Text(
+                        '${s.pendingCount} pending, ${s.stuckCount} stuck over 24 h, ${s.failedCount} failed',
+                        style: TextStyle(
+                            color: s.stuckCount > 0
+                                ? theme.colorScheme.error
+                                : null)),
+                    for (final e in s.byMethod.entries)
+                      Text('${e.key}: ${Money.peso(e.value)}'),
+                  ]),
             ),
           ),
           const SizedBox(height: 8),
@@ -338,14 +387,19 @@ class AdminPaymentsTab extends ConsumerWidget {
               ChoiceChip(
                 label: Text(f.name),
                 selected: filter == f,
-                onSelected: (_) => ref.read(_paymentFilterProvider.notifier).state = f,
+                onSelected: (_) =>
+                    ref.read(_paymentFilterProvider.notifier).state = f,
               ),
           ]),
           const SizedBox(height: 8),
-          if (shown.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Nothing here.')),
-          for (final p in shown) _PaymentTile(p, stuck: TransactionRules.isStuck(p, now)),
+          if (shown.isEmpty)
+            const Padding(
+                padding: EdgeInsets.all(16), child: Text('Nothing here.')),
+          for (final p in shown)
+            _PaymentTile(p, stuck: TransactionRules.isStuck(p, now)),
           const SizedBox(height: 8),
-          Text('Read-only. Payments are written by the payment provider webhook, never by the app.',
+          Text(
+              'Read-only. Payments are written by the payment provider webhook, never by the app.',
               style: theme.textTheme.bodySmall),
         ]);
       },
@@ -364,15 +418,19 @@ class _PaymentTile extends StatelessWidget {
     return Card(
       child: ListTile(
         title: Text('${p.title} - ${Money.peso(p.amountCentavos)}'),
-        subtitle: Text('${p.tenantName} to ${p.landlordName}\n${p.propertyTitle}'
+        subtitle: Text(
+            '${p.tenantName} to ${p.landlordName}\n${p.propertyTitle}'
             '${p.createdAt == null ? '' : ' - ${Dates.short(p.createdAt!)}'}'
             '${p.receiptNo == null ? '' : '\nReceipt ${p.receiptNo}'}'),
         isThreeLine: true,
-        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        trailing:
+            Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(stuck ? 'Stuck' : p.status.label,
               style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: stuck || p.status == PaymentStatus.failed ? theme.colorScheme.error : null)),
+                  color: stuck || p.status == PaymentStatus.failed
+                      ? theme.colorScheme.error
+                      : null)),
           if (p.isPaid) Text(p.methodLabel, style: theme.textTheme.bodySmall),
         ]),
       ),

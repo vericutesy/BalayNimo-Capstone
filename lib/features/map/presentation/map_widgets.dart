@@ -93,7 +93,8 @@ class PropertyMiniMap extends StatelessWidget {
           options: MapOptions(
             initialCenter: point,
             initialZoom: 15,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+            interactionOptions:
+                const InteractionOptions(flags: InteractiveFlag.none),
           ),
           children: [
             osmTileLayer(),

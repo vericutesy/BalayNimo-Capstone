@@ -17,12 +17,14 @@ abstract class LeasesRepository {
   Future<void> sign(Lease lease, String uid);
   Future<void> requestRenewal(Lease lease, String uid,
       {required DateTime proposedEnd, String reason = ''});
-  Future<void> requestTermination(Lease lease, String uid, {required String reason});
+  Future<void> requestTermination(Lease lease, String uid,
+      {required String reason});
   Future<void> resolveRequest(Lease lease, {required bool accept});
 
   Stream<List<Inspection>> watchInspections(String leaseId);
   Future<void> addInspection(String leaseId, Inspection inspection);
-  Future<void> acknowledgeInspection(String leaseId, String inspectionId, String uid);
+  Future<void> acknowledgeInspection(
+      String leaseId, String inspectionId, String uid);
 }
 
 class LeaseMapper {
@@ -86,13 +88,15 @@ class LeaseMapper {
     );
   }
 
-  static Inspection inspectionFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  static Inspection inspectionFromDoc(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
     return Inspection(
       id: doc.id,
       type: InspectionType.parse(d['type'] as String?),
       items: ((d['items'] as List?) ?? const [])
-          .map((e) => InspectionItem.fromMap((e as Map).cast<String, dynamic>()))
+          .map(
+              (e) => InspectionItem.fromMap((e as Map).cast<String, dynamic>()))
           .toList(),
       createdBy: (d['createdBy'] as String?) ?? '',
       notes: (d['notes'] as String?) ?? '',
@@ -106,7 +110,8 @@ class LeasesRepositoryImpl implements LeasesRepository {
   LeasesRepositoryImpl(this._db);
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('leases');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('leases');
 
   Stream<List<Lease>> _list(String field, String uid) => _col
       .where(field, isEqualTo: uid)
@@ -122,12 +127,16 @@ class LeasesRepositoryImpl implements LeasesRepository {
   Stream<List<Lease>> watchForLandlord(String uid) => _list('landlordId', uid);
 
   @override
-  Stream<Lease?> watch(String id) =>
-      _col.doc(id).snapshots().map((s) => s.exists ? LeaseMapper.fromDoc(s) : null);
+  Stream<Lease?> watch(String id) => _col
+      .doc(id)
+      .snapshots()
+      .map((s) => s.exists ? LeaseMapper.fromDoc(s) : null);
 
   Future<void> _update(String id, Map<String, dynamic> data) async {
     try {
-      await _col.doc(id).update({...data, 'updatedAt': FieldValue.serverTimestamp()});
+      await _col
+          .doc(id)
+          .update({...data, 'updatedAt': FieldValue.serverTimestamp()});
     } catch (e) {
       throw Failure.from(e);
     }
@@ -166,7 +175,8 @@ class LeasesRepositoryImpl implements LeasesRepository {
     final landlordSigned = isLandlord || lease.landlordSignedAt != null;
     final tenantSigned = !isLandlord || lease.tenantSignedAt != null;
     return _update(lease.id, {
-      isLandlord ? 'landlordSignedAt' : 'tenantSignedAt': FieldValue.serverTimestamp(),
+      isLandlord ? 'landlordSignedAt' : 'tenantSignedAt':
+          FieldValue.serverTimestamp(),
       'status': LeaseRules.statusAfterSign(
               landlordSigned: landlordSigned, tenantSigned: tenantSigned)
           .key,
@@ -177,7 +187,8 @@ class LeasesRepositoryImpl implements LeasesRepository {
   Future<void> requestRenewal(Lease lease, String uid,
       {required DateTime proposedEnd, String reason = ''}) {
     if (!LeaseRules.canRequestRenewal(lease, uid, DateTime.now())) {
-      throw const Failure('Renewal can be requested in the last 60 days of an active lease.');
+      throw const Failure(
+          'Renewal can be requested in the last 60 days of an active lease.');
     }
     if (!proposedEnd.isAfter(lease.endDate)) {
       throw const Failure('The new end date must be after the current one.');
@@ -195,7 +206,8 @@ class LeasesRepositoryImpl implements LeasesRepository {
   }
 
   @override
-  Future<void> requestTermination(Lease lease, String uid, {required String reason}) {
+  Future<void> requestTermination(Lease lease, String uid,
+      {required String reason}) {
     if (!LeaseRules.canRequestTermination(lease, uid)) {
       throw const Failure('This lease cannot be terminated right now.');
     }
@@ -258,7 +270,8 @@ class LeasesRepositoryImpl implements LeasesRepository {
   }
 
   @override
-  Future<void> acknowledgeInspection(String leaseId, String inspectionId, String uid) async {
+  Future<void> acknowledgeInspection(
+      String leaseId, String inspectionId, String uid) async {
     try {
       await _insp(leaseId).doc(inspectionId).update({'acknowledgedBy': uid});
     } catch (e) {
@@ -267,8 +280,8 @@ class LeasesRepositoryImpl implements LeasesRepository {
   }
 }
 
-final leasesRepositoryProvider =
-    Provider<LeasesRepository>((ref) => LeasesRepositoryImpl(ref.watch(firestoreProvider)));
+final leasesRepositoryProvider = Provider<LeasesRepository>(
+    (ref) => LeasesRepositoryImpl(ref.watch(firestoreProvider)));
 
 final myLeasesProvider = StreamProvider.autoDispose<List<Lease>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
@@ -279,8 +292,8 @@ final myLeasesProvider = StreamProvider.autoDispose<List<Lease>>((ref) {
       : repo.watchForTenant(user.uid);
 });
 
-final leaseProvider = StreamProvider.autoDispose
-    .family<Lease?, String>((ref, id) => ref.watch(leasesRepositoryProvider).watch(id));
+final leaseProvider = StreamProvider.autoDispose.family<Lease?, String>(
+    (ref, id) => ref.watch(leasesRepositoryProvider).watch(id));
 
 final inspectionsProvider = StreamProvider.autoDispose
     .family<List<Inspection>, String>(

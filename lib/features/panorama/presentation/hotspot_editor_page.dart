@@ -8,7 +8,8 @@ import 'package:balaynimo/features/panorama/presentation/panorama_view.dart';
 
 /// Landlord tool: tap the panorama to place a hotspot, then describe it.
 class HotspotEditorPage extends ConsumerStatefulWidget {
-  const HotspotEditorPage({super.key, required this.propertyId, required this.sceneId});
+  const HotspotEditorPage(
+      {super.key, required this.propertyId, required this.sceneId});
   final String propertyId;
   final String sceneId;
 
@@ -20,7 +21,8 @@ class _HotspotEditorPageState extends ConsumerState<HotspotEditorPage> {
   PanoramaViewController? _view;
 
   List<PanoramaScene> get _scenes =>
-      ref.read(panoramaScenesProvider(widget.propertyId)).valueOrNull ?? const [];
+      ref.read(panoramaScenesProvider(widget.propertyId)).valueOrNull ??
+      const [];
 
   PanoramaScene? get _scene {
     for (final s in _scenes) {
@@ -57,15 +59,18 @@ class _HotspotEditorPageState extends ConsumerState<HotspotEditorPage> {
     final scene = _scene;
     if (scene == null) return;
     await runGuarded(context, (_) {}, () {
-      return ref.read(panoramaRepositoryProvider).saveHotspots(widget.propertyId,
-          scene.id, scene.hotspots.where((x) => x.id != h.id).toList());
+      return ref.read(panoramaRepositoryProvider).saveHotspots(
+          widget.propertyId,
+          scene.id,
+          scene.hotspots.where((x) => x.id != h.id).toList());
     });
   }
 
   Future<void> _onView(double yaw, double pitch, double hfov) async {
     await runGuarded(context, (_) {}, () {
       return ref.read(panoramaRepositoryProvider).saveInitialView(
-          widget.propertyId, widget.sceneId, yaw: yaw, pitch: pitch, hfov: hfov);
+          widget.propertyId, widget.sceneId,
+          yaw: yaw, pitch: pitch, hfov: hfov);
     });
     if (mounted) showMessage(context, 'Starting view saved.');
   }
@@ -92,7 +97,8 @@ class _HotspotEditorPageState extends ConsumerState<HotspotEditorPage> {
               Expanded(
                 flex: 3,
                 child: PanoramaView(
-                  config: PanoramaRules.viewerConfig(scenes, firstSceneId: scene.id),
+                  config: PanoramaRules.viewerConfig(scenes,
+                      firstSceneId: scene.id),
                   editMode: true,
                   onPick: _onPick,
                   onViewReported: _onView,
@@ -118,12 +124,16 @@ class _HotspotEditorPageState extends ConsumerState<HotspotEditorPage> {
                             leading: Icon(switch (h.type) {
                               HotspotType.info => Icons.info_outline,
                               HotspotType.appliance => Icons.kitchen,
-                              HotspotType.sceneLink => Icons.arrow_circle_right_outlined,
+                              HotspotType.sceneLink =>
+                                Icons.arrow_circle_right_outlined,
                             }),
                             title: Text(h.label),
-                            subtitle: Text(h.type == HotspotType.sceneLink
-                                ? 'Leads to ${scenes.where((s) => s.id == h.targetSceneId).map((s) => s.title).firstOrNull ?? 'a removed room'}'
-                                : (h.description.isEmpty ? h.type.label : h.description),
+                            subtitle: Text(
+                                h.type == HotspotType.sceneLink
+                                    ? 'Leads to ${scenes.where((s) => s.id == h.targetSceneId).map((s) => s.title).firstOrNull ?? 'a removed room'}'
+                                    : (h.description.isEmpty
+                                        ? h.type.label
+                                        : h.description),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis),
                             trailing: IconButton(
@@ -140,7 +150,8 @@ class _HotspotEditorPageState extends ConsumerState<HotspotEditorPage> {
 }
 
 class _HotspotDialog extends StatefulWidget {
-  const _HotspotDialog({required this.yaw, required this.pitch, required this.otherScenes});
+  const _HotspotDialog(
+      {required this.yaw, required this.pitch, required this.otherScenes});
   final double yaw;
   final double pitch;
   final List<PanoramaScene> otherScenes;
@@ -183,7 +194,8 @@ class _HotspotDialogState extends State<_HotspotDialog> {
           TextField(
             controller: _label,
             maxLength: PanoramaRules.maxLabelLength,
-            decoration: const InputDecoration(labelText: 'Label (e.g. Air conditioner)'),
+            decoration: const InputDecoration(
+                labelText: 'Label (e.g. Air conditioner)'),
           ),
           if (_type == HotspotType.sceneLink)
             DropdownButtonFormField<String>(
@@ -205,7 +217,9 @@ class _HotspotDialogState extends State<_HotspotDialog> {
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel')),
         FilledButton(
           onPressed: () => Navigator.pop(
             context,

@@ -82,7 +82,8 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
     final m = MatchingEngine.matchApplicant(
       me.tenantPreferences,
       p,
-      trust: TrustSignals(tenantVerified: me.isVerified, tenantTrustScore: me.trustScore),
+      trust: TrustSignals(
+          tenantVerified: me.isVerified, tenantTrustScore: me.trustScore),
     );
     final app = RentalApplication(
       id: RentalApplication.idFor(me.uid, p.id),
@@ -126,7 +127,8 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
           leading: const Icon(Icons.event_outlined),
           title: const Text('Move-in date'),
           subtitle: Text(Dates.short(_moveIn)),
-          trailing: TextButton(onPressed: _pickDate, child: const Text('Change')),
+          trailing:
+              TextButton(onPressed: _pickDate, child: const Text('Change')),
         ),
         Row(children: [
           Expanded(
@@ -135,7 +137,8 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                   labelText: 'Lease (months)',
-                  helperText: '${p.minLeaseMonths}-${p.maxLeaseMonths} accepted'),
+                  helperText:
+                      '${p.minLeaseMonths}-${p.maxLeaseMonths} accepted'),
             ),
           ),
           const SizedBox(width: 12),
@@ -144,7 +147,8 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
               controller: _occupants,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                  labelText: 'Occupants', helperText: 'Up to ${p.maxOccupants}'),
+                  labelText: 'Occupants',
+                  helperText: 'Up to ${p.maxOccupants}'),
             ),
           ),
         ]),

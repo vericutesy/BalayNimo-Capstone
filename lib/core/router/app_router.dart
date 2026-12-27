@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:balaynimo/features/admin/presentation/admin_home_page.dart';
 import 'package:balaynimo/features/applications/presentation/application_details_page.dart';
 import 'package:balaynimo/features/applications/presentation/applications_page.dart';
@@ -70,6 +70,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   String? redirect(BuildContext context, GoRouterState state) {
+    if (kIsWeb && state.matchedLocation == '/register') return '/login';
     final auth = ref.read(currentUserProvider);
     final loc = state.matchedLocation;
 

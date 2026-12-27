@@ -54,7 +54,9 @@ class _PlaceSearchPageState extends ConsumerState<PlaceSearchPage> {
     });
     try {
       final r = await ref.read(geocodingServiceProvider).search(text);
-      if (!mounted || id != _requestId) return; // a newer search superseded this one
+      if (!mounted || id != _requestId) {
+        return; // a newer search superseded this one
+      }
       setState(() {
         _results = r;
         _loading = false;
@@ -103,7 +105,8 @@ class _PlaceSearchPageState extends ConsumerState<PlaceSearchPage> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            child: Text(_error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         Expanded(
           child: _results.isEmpty && !_loading && _error == null
@@ -126,7 +129,8 @@ class _PlaceSearchPageState extends ConsumerState<PlaceSearchPage> {
                     return ListTile(
                       leading: const Icon(Icons.place_outlined),
                       title: Text(p.shortLabel),
-                      subtitle: Text(p.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(p.label,
+                          maxLines: 2, overflow: TextOverflow.ellipsis),
                       onTap: () => Navigator.of(context).pop(p),
                     );
                   },

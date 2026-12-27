@@ -13,11 +13,14 @@ enum LeaseStatus {
   final String key;
   final String label;
 
-  static LeaseStatus parse(String? v) => LeaseStatus.values
-      .firstWhere((e) => e.key == v, orElse: () => LeaseStatus.pendingSignature);
+  static LeaseStatus parse(String? v) =>
+      LeaseStatus.values.firstWhere((e) => e.key == v,
+          orElse: () => LeaseStatus.pendingSignature);
 
   bool get isLive =>
-      this == active || this == renewalRequested || this == terminationRequested;
+      this == active ||
+      this == renewalRequested ||
+      this == terminationRequested;
 }
 
 enum LeaseRequestKind { renewal, termination }
@@ -151,7 +154,9 @@ class LeaseRules {
     var y = today.year, m = today.month;
     for (var i = 0; i < 2; i++) {
       final d = DateTime(y, m, l.paymentDueDay);
-      if (!d.isBefore(today) && !d.isBefore(l.startDate) && !d.isAfter(l.endDate)) {
+      if (!d.isBefore(today) &&
+          !d.isBefore(l.startDate) &&
+          !d.isAfter(l.endDate)) {
         return d;
       }
       m++;
@@ -170,7 +175,8 @@ class LeaseRules {
       daysRemaining(l, now) >= 0;
 
   static bool canRequestTermination(Lease l, String uid) =>
-      (uid == l.tenantId || uid == l.landlordId) && l.status == LeaseStatus.active;
+      (uid == l.tenantId || uid == l.landlordId) &&
+      l.status == LeaseStatus.active;
 
   /// Only the party that did NOT make the request may resolve it.
   static bool canResolveRequest(Lease l, String uid) {
@@ -231,7 +237,10 @@ enum ItemCondition {
 }
 
 class InspectionItem {
-  const InspectionItem({required this.area, this.condition = ItemCondition.good, this.notes = ''});
+  const InspectionItem(
+      {required this.area,
+      this.condition = ItemCondition.good,
+      this.notes = ''});
   final String area;
   final ItemCondition condition;
   final String notes;

@@ -27,13 +27,15 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
 
   Future<void> _pay(PaymentType type, {String? period}) async {
     Uri? uri;
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), () async {
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), () async {
       uri = await ref
           .read(paymentsRepositoryProvider)
           .startCheckout(leaseId: widget.leaseId, type: type, period: period);
     });
     if (!ok || uri == null || !mounted) return;
-    final launched = await launchUrl(uri!, mode: LaunchMode.externalApplication);
+    final launched =
+        await launchUrl(uri!, mode: LaunchMode.externalApplication);
     if (!mounted) return;
     showMessage(
       context,
@@ -53,15 +55,19 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
       appBar: AppBar(title: const Text('Payments')),
       body: leaseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load this lease.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load this lease.')),
         data: (lease) {
-          if (lease == null || me == null) return const Center(child: Text('Not found.'));
+          if (lease == null || me == null) {
+            return const Center(child: Text('Not found.'));
+          }
           final isTenant = me.uid == lease.tenantId;
           final payments = paysAsync.valueOrNull ?? const <Payment>[];
           final active = lease.status == LeaseStatus.active ||
               lease.status == LeaseStatus.renewalRequested ||
               lease.status == LeaseStatus.terminationRequested;
-          final schedule = PaymentRules.buildSchedule(lease, payments, DateTime.now());
+          final schedule =
+              PaymentRules.buildSchedule(lease, payments, DateTime.now());
           return ListView(padding: const EdgeInsets.all(16), children: [
             _Summary(lease: lease, payments: payments, schedule: schedule),
             const SizedBox(height: 16),
@@ -69,7 +75,8 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(14),
-                  child: Text('Payments open once both parties have signed the lease.'),
+                  child: Text(
+                      'Payments open once both parties have signed the lease.'),
                 ),
               ),
             _section(context, 'Move-in payments'),
@@ -104,7 +111,8 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.lease, required this.payments, required this.schedule});
+  const _Summary(
+      {required this.lease, required this.payments, required this.schedule});
   final Lease lease;
   final List<Payment> payments;
   final List<RentPeriod> schedule;
@@ -114,7 +122,8 @@ class _Summary extends StatelessWidget {
     final theme = Theme.of(context);
     final overdue = PaymentRules.totalOutstanding(schedule);
     Widget stat(String v, String l, {Color? color}) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(v,
                 style: theme.textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800, color: color)),
@@ -154,14 +163,16 @@ class _MoveInTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amount =
-        type == PaymentType.deposit ? lease.depositCentavos : lease.advanceCentavos;
+    final amount = type == PaymentType.deposit
+        ? lease.depositCentavos
+        : lease.advanceCentavos;
     if (amount <= 0) return const SizedBox.shrink();
     final paid = payment?.isPaid ?? false;
     return Card(
       child: ListTile(
         title: Text(type.label),
-        subtitle: Text(paid ? 'Paid · ${payment!.methodLabel}' : Money.peso(amount)),
+        subtitle:
+            Text(paid ? 'Paid · ${payment!.methodLabel}' : Money.peso(amount)),
         trailing: paid
             ? TextButton(
                 onPressed: () => showReceipt(context, payment!),
@@ -175,7 +186,8 @@ class _MoveInTile extends StatelessWidget {
 }
 
 class _PeriodTile extends StatelessWidget {
-  const _PeriodTile({required this.period, required this.canPay, required this.onPay});
+  const _PeriodTile(
+      {required this.period, required this.canPay, required this.onPay});
   final RentPeriod period;
   final bool canPay;
   final VoidCallback onPay;
@@ -195,9 +207,12 @@ class _PeriodTile extends StatelessWidget {
         title: Text(DateFormat.yMMMM().format(p.dueDate)),
         subtitle: Text.rich(TextSpan(children: [
           TextSpan(text: 'Due ${Dates.short(p.dueDate)} · '),
-          TextSpan(text: label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+          TextSpan(
+              text: label,
+              style: TextStyle(color: color, fontWeight: FontWeight.w600)),
           if (p.lateFeeCentavos > 0)
-            TextSpan(text: ' · incl. ${Money.peso(p.lateFeeCentavos)} late fee'),
+            TextSpan(
+                text: ' · incl. ${Money.peso(p.lateFeeCentavos)} late fee'),
         ])),
         trailing: p.status == PeriodStatus.paid && p.payment != null
             ? TextButton(
@@ -220,7 +235,8 @@ Future<void> showReceipt(BuildContext context, Payment p) {
   Widget row(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          SizedBox(width: 110, child: Text(k, style: theme.textTheme.bodySmall)),
+          SizedBox(
+              width: 110, child: Text(k, style: theme.textTheme.bodySmall)),
           Expanded(child: Text(v)),
         ]),
       );
@@ -231,30 +247,37 @@ Future<void> showReceipt(BuildContext context, Payment p) {
     builder: (_) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Payment receipt',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(p.receiptNo ?? 'Receipt number pending', style: theme.textTheme.bodySmall),
-          const Divider(height: 24),
-          row('For', p.title),
-          row('Property', p.propertyTitle),
-          row('Paid by', p.tenantName),
-          row('Paid to', p.landlordName),
-          row('Method', p.methodLabel),
-          if (p.paidAt != null) row('Date', fmt.format(p.paidAt!)),
-          if (p.lateFeeCentavos > 0)
-            row('Includes', '${Money.peso(p.lateFeeCentavos)} late fee'),
-          const Divider(height: 24),
-          Row(children: [
-            const Expanded(child: Text('Total')),
-            Text(Money.peso(p.amountCentavos),
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          ]),
-          const SizedBox(height: 8),
-          Text('Test-mode payment (PayMongo sandbox). Not an official BIR receipt.',
-              style: theme.textTheme.bodySmall),
-        ]),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Payment receipt',
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(p.receiptNo ?? 'Receipt number pending',
+                  style: theme.textTheme.bodySmall),
+              const Divider(height: 24),
+              row('For', p.title),
+              row('Property', p.propertyTitle),
+              row('Paid by', p.tenantName),
+              row('Paid to', p.landlordName),
+              row('Method', p.methodLabel),
+              if (p.paidAt != null) row('Date', fmt.format(p.paidAt!)),
+              if (p.lateFeeCentavos > 0)
+                row('Includes', '${Money.peso(p.lateFeeCentavos)} late fee'),
+              const Divider(height: 24),
+              Row(children: [
+                const Expanded(child: Text('Total')),
+                Text(Money.peso(p.amountCentavos),
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 8),
+              Text(
+                  'Test-mode payment (PayMongo sandbox). Not an official BIR receipt.',
+                  style: theme.textTheme.bodySmall),
+            ]),
       ),
     ),
   );
@@ -274,15 +297,19 @@ class PaymentHistoryPage extends ConsumerWidget {
         error: (_, __) => const Center(child: Text('Could not load payments.')),
         data: (all) {
           final items = all.where((p) => p.isPaid).toList()
-            ..sort((a, b) => (b.paidAt ?? DateTime(0)).compareTo(a.paidAt ?? DateTime(0)));
-          if (items.isEmpty) return const Center(child: Text('No payments yet.'));
+            ..sort((a, b) =>
+                (b.paidAt ?? DateTime(0)).compareTo(a.paidAt ?? DateTime(0)));
+          if (items.isEmpty) {
+            return const Center(child: Text('No payments yet.'));
+          }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: items.length + 1,
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               if (i == 0) {
-                return Text('Total: ${Money.peso(PaymentRules.totalPaid(items))}',
+                return Text(
+                    'Total: ${Money.peso(PaymentRules.totalPaid(items))}',
                     style: Theme.of(context).textTheme.titleMedium);
               }
               final p = items[i - 1];

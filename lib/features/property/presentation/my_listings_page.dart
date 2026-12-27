@@ -23,7 +23,8 @@ class MyListingsPage extends ConsumerWidget {
             ? () => context.push('/listings/new')
             : () => context.push('/verification'),
         icon: Icon(canCreate ? Icons.add : Icons.shield_outlined),
-        label: Text(canCreate ? AppStrings.newListing : AppStrings.verifyFirstToList),
+        label: Text(
+            canCreate ? AppStrings.newListing : AppStrings.verifyFirstToList),
       ),
       body: listings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -32,7 +33,8 @@ class MyListingsPage extends ConsumerWidget {
             ? const Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
-                  child: Text(AppStrings.noListings, textAlign: TextAlign.center),
+                  child:
+                      Text(AppStrings.noListings, textAlign: TextAlign.center),
                 ),
               )
             : ListView.separated(

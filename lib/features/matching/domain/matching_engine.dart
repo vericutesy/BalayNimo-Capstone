@@ -19,7 +19,8 @@ class PreferredLocation {
   Map<String, dynamic> toMap() =>
       {'label': label, 'lat': lat, 'lng': lng, 'radiusKm': radiusKm};
 
-  factory PreferredLocation.fromMap(Map<String, dynamic> m) => PreferredLocation(
+  factory PreferredLocation.fromMap(Map<String, dynamic> m) =>
+      PreferredLocation(
         label: (m['label'] as String?) ?? '',
         lat: (m['lat'] as num?)?.toDouble() ?? 0,
         lng: (m['lng'] as num?)?.toDouble() ?? 0,
@@ -85,12 +86,14 @@ class TenantPreferences {
       smoker: (m['smoker'] as bool?) ?? false,
       preferredLeaseMonths: (m['preferredLeaseMonths'] as num?)?.toInt(),
       preferredLocations: ((m['preferredLocations'] as List?) ?? const [])
-          .map((e) => PreferredLocation.fromMap((e as Map).cast<String, dynamic>()))
+          .map((e) =>
+              PreferredLocation.fromMap((e as Map).cast<String, dynamic>()))
           .toList(),
       propertyTypes: ((m['propertyTypes'] as List?) ?? const [])
           .map((e) => PropertyType.parse(e as String?))
           .toSet(),
-      wantedAmenities: ((m['wantedAmenities'] as List?) ?? const []).cast<String>().toSet(),
+      wantedAmenities:
+          ((m['wantedAmenities'] as List?) ?? const []).cast<String>().toSet(),
     );
   }
 }
@@ -235,17 +238,21 @@ class MatchingEngine {
       double best = 0;
       String note = '';
       for (final loc in prefs.preferredLocations) {
-        final d = GeoMath.distanceKm(loc.lat, loc.lng, p.location.lat, p.location.lng);
+        final d = GeoMath.distanceKm(
+            loc.lat, loc.lng, p.location.lat, p.location.lng);
         final r = loc.radiusKm <= 0 ? 1.0 : loc.radiusKm;
         double s;
         if (d <= r) {
           s = 1;
         } else {
-          s = (1 - (d - r) / (r * (locationFalloff - 1))).clamp(0.0, 1.0).toDouble();
+          s = (1 - (d - r) / (r * (locationFalloff - 1)))
+              .clamp(0.0, 1.0)
+              .toDouble();
         }
         if (s >= best) {
           best = s;
-          note = '${GeoMath.formatDistance(d)} from ${loc.label.isEmpty ? 'your place' : loc.label}';
+          note =
+              '${GeoMath.formatDistance(d)} from ${loc.label.isEmpty ? 'your place' : loc.label}';
         }
       }
       criteria.add(CriterionScore('Location', best, wLocation, note));
@@ -255,8 +262,13 @@ class MatchingEngine {
     final occ = prefs.occupants;
     if (occ != null && occ > 0) {
       final ok = occ <= p.maxOccupants;
-      criteria.add(CriterionScore('Occupants', ok ? 1 : 0, wOccupants,
-          ok ? 'Fits ${p.maxOccupants} occupants' : 'Allows only ${p.maxOccupants}'));
+      criteria.add(CriterionScore(
+          'Occupants',
+          ok ? 1 : 0,
+          wOccupants,
+          ok
+              ? 'Fits ${p.maxOccupants} occupants'
+              : 'Allows only ${p.maxOccupants}'));
       if (!ok) {
         dealBreakers.add('Too many occupants for this property');
         cap = math.min(cap, capOccupants);
@@ -316,14 +328,19 @@ class MatchingEngine {
     }
     if (parts.isNotEmpty) {
       criteria.add(CriterionScore(
-          'Lifestyle', parts.reduce((a, b) => a + b) / parts.length, wLifestyle, notes.join(', ')));
+          'Lifestyle',
+          parts.reduce((a, b) => a + b) / parts.length,
+          wLifestyle,
+          notes.join(', ')));
     }
 
     // ---- Compatibility ----
     final totalWeight = criteria.fold<int>(0, (a, c) => a + c.weight);
     var compat = 0.0;
     if (totalWeight > 0) {
-      compat = criteria.fold<double>(0, (a, c) => a + c.score * c.weight) / totalWeight * 100;
+      compat = criteria.fold<double>(0, (a, c) => a + c.score * c.weight) /
+          totalWeight *
+          100;
     } else {
       compat = 50; // nothing to compare: neutral, not misleading
     }
@@ -331,8 +348,9 @@ class MatchingEngine {
 
     // ---- Trust / suitability ----
     final trustScore = _trust(trust);
-    final suitability =
-        (compatibility * fitShare + trustScore * (1 - fitShare)).round().clamp(0, 100);
+    final suitability = (compatibility * fitShare + trustScore * (1 - fitShare))
+        .round()
+        .clamp(0, 100);
 
     return MatchResult(
       compatibilityPct: compatibility.clamp(0, 100),
@@ -349,7 +367,8 @@ class MatchingEngine {
     final parts = <double>[
       t.listingVerified ? 100 : 40,
       t.landlordVerified ? 100 : 40,
-      if (t.landlordTrustScore != null) t.landlordTrustScore!.clamp(0, 100).toDouble(),
+      if (t.landlordTrustScore != null)
+        t.landlordTrustScore!.clamp(0, 100).toDouble(),
     ];
     return (parts.reduce((a, b) => a + b) / parts.length).round();
   }
@@ -358,7 +377,8 @@ class MatchingEngine {
   static int tenantTrust(TrustSignals t) {
     final parts = <double>[
       t.tenantVerified ? 100 : 40,
-      if (t.tenantTrustScore != null) t.tenantTrustScore!.clamp(0, 100).toDouble(),
+      if (t.tenantTrustScore != null)
+        t.tenantTrustScore!.clamp(0, 100).toDouble(),
     ];
     return (parts.reduce((a, b) => a + b) / parts.length).round();
   }
@@ -371,8 +391,9 @@ class MatchingEngine {
   }) {
     final base = match(prefs, p);
     final tt = tenantTrust(trust);
-    final suit =
-        (base.compatibilityPct * fitShare + tt * (1 - fitShare)).round().clamp(0, 100);
+    final suit = (base.compatibilityPct * fitShare + tt * (1 - fitShare))
+        .round()
+        .clamp(0, 100);
     return MatchResult(
       compatibilityPct: base.compatibilityPct,
       suitabilityScore: suit,

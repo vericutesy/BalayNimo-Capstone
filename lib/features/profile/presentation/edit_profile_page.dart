@@ -48,7 +48,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _city, _barangay, _ecName, _ecRel, _ecPhone]) {
+    for (final c in [
+      _name,
+      _phone,
+      _city,
+      _barangay,
+      _ecName,
+      _ecRel,
+      _ecPhone
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -117,12 +125,14 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _ecName,
-            decoration: const InputDecoration(labelText: AppStrings.contactName),
+            decoration:
+                const InputDecoration(labelText: AppStrings.contactName),
           ),
           const SizedBox(height: 14),
           TextFormField(
             controller: _ecRel,
-            decoration: const InputDecoration(labelText: AppStrings.relationship),
+            decoration:
+                const InputDecoration(labelText: AppStrings.relationship),
           ),
           const SizedBox(height: 14),
           TextFormField(

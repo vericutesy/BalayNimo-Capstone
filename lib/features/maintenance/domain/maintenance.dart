@@ -53,7 +53,10 @@ enum MaintenanceStatus {
 
   /// Still needs work from the landlord.
   bool get isActive =>
-      this == open || this == acknowledged || this == scheduled || this == inProgress;
+      this == open ||
+      this == acknowledged ||
+      this == scheduled ||
+      this == inProgress;
 }
 
 class MaintenancePhoto {
@@ -164,8 +167,10 @@ class MaintenanceRules {
       s == MaintenanceStatus.open || s == MaintenanceStatus.acknowledged;
 
   /// Tenant confirms a fix (closed) or says it is not fixed (reopen).
-  static bool tenantCanConfirm(MaintenanceStatus s) => s == MaintenanceStatus.resolved;
-  static bool tenantCanReopen(MaintenanceStatus s) => s == MaintenanceStatus.resolved;
+  static bool tenantCanConfirm(MaintenanceStatus s) =>
+      s == MaintenanceStatus.resolved;
+  static bool tenantCanReopen(MaintenanceStatus s) =>
+      s == MaintenanceStatus.resolved;
 
   static DateTime slaDeadline(MaintenanceRequest r) =>
       (r.createdAt ?? DateTime.now()).add(Duration(hours: r.priority.slaHours));
@@ -185,7 +190,8 @@ class MaintenanceRules {
     return h.isEmpty ? null : h.reduce((a, b) => a + b) / h.length;
   }
 
-  static Map<MaintenanceCategory, int> countByCategory(Iterable<MaintenanceRequest> items) {
+  static Map<MaintenanceCategory, int> countByCategory(
+      Iterable<MaintenanceRequest> items) {
     final out = <MaintenanceCategory, int>{};
     for (final r in items) {
       out[r.category] = (out[r.category] ?? 0) + 1;
@@ -202,14 +208,23 @@ class MaintenanceRules {
   }) {
     if (!leaseAllows) return 'You need an active lease to report an issue.';
     if (title.trim().isEmpty) return 'Add a short title.';
-    if (title.trim().length > maxTitle) return 'Title is too long (max $maxTitle).';
+    if (title.trim().length > maxTitle) {
+      return 'Title is too long (max $maxTitle).';
+    }
     if (description.trim().isEmpty) return 'Describe the problem.';
-    if (description.length > maxText) return 'Description is too long (max $maxText).';
-    if (photoCount > maxPhotos) return 'You can attach up to $maxPhotos photos.';
+    if (description.length > maxText) {
+      return 'Description is too long (max $maxText).';
+    }
+    if (photoCount > maxPhotos) {
+      return 'You can attach up to $maxPhotos photos.';
+    }
     return null;
   }
 
   /// Lease states in which a tenant can report problems.
-  static bool leaseAllowsRequests(String leaseStatusKey) =>
-      const {'active', 'renewal_requested', 'termination_requested'}.contains(leaseStatusKey);
+  static bool leaseAllowsRequests(String leaseStatusKey) => const {
+        'active',
+        'renewal_requested',
+        'termination_requested'
+      }.contains(leaseStatusKey);
 }

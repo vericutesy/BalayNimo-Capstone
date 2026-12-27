@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -41,9 +41,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     super.dispose();
   }
 
-  void _setQuery(String q) => ref
-      .read(searchFilterProvider.notifier)
-      .update((f) => f.withQuery(q));
+  void _setQuery(String q) =>
+      ref.read(searchFilterProvider.notifier).update((f) => f.withQuery(q));
 
   Future<void> _openFilters() async {
     final current = ref.read(searchFilterProvider);
@@ -92,8 +91,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             tooltip: 'Sort',
             icon: const Icon(Icons.sort),
             initialValue: filter.sort,
-            onSelected: (s) =>
-                ref.read(searchFilterProvider.notifier).update((f) => f.withSort(s)),
+            onSelected: (s) => ref
+                .read(searchFilterProvider.notifier)
+                .update((f) => f.withSort(s)),
             itemBuilder: (_) => [
               for (final s in SortOption.values)
                 if ((s != SortOption.distance || filter.near != null) &&
@@ -199,10 +199,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             ),
             data: (items) => items.isEmpty
                 ? _Empty(
-                    hasFilters: filter.activeCount > 0 || filter.query.isNotEmpty,
+                    hasFilters:
+                        filter.activeCount > 0 || filter.query.isNotEmpty,
                     onClear: () {
                       _controller.clear();
-                      ref.read(searchFilterProvider.notifier).state = const PropertyFilter();
+                      ref.read(searchFilterProvider.notifier).state =
+                          const PropertyFilter();
                     },
                   )
                 : ListView.separated(
@@ -226,16 +228,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         onFavorite: user == null
                             ? null
                             : () => runGuarded(context, (_) {}, () {
-                                  return ref.read(favoritesRepositoryProvider).toggle(
+                                  return ref
+                                      .read(favoritesRepositoryProvider)
+                                      .toggle(
                                         user.uid,
                                         p,
                                         isFavorite: favIds.contains(p.id),
                                       );
                                 }),
                         onCompare: () {
-                          final ok = ref.read(compareProvider.notifier).toggle(p.id);
+                          final ok =
+                              ref.read(compareProvider.notifier).toggle(p.id);
                           if (!ok) {
-                            showMessage(context, 'You can compare up to 3 homes.',
+                            showMessage(
+                                context, 'You can compare up to 3 homes.',
                                 error: true);
                           }
                         },
@@ -340,9 +346,10 @@ class _Empty extends StatelessWidget {
                 ? 'No homes match your search.'
                 : 'No listings are available yet.'),
             if (hasFilters)
-              TextButton(onPressed: onClear, child: const Text('Clear search and filters')),
+              TextButton(
+                  onPressed: onClear,
+                  child: const Text('Clear search and filters')),
           ]),
         ),
       );
 }
-

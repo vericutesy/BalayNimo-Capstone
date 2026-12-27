@@ -101,7 +101,9 @@ class PanoramaRules {
     }
     if (h.type == HotspotType.sceneLink) {
       final t = h.targetSceneId;
-      if (t == null || t.isEmpty) return 'Choose the room this hotspot leads to.';
+      if (t == null || t.isEmpty) {
+        return 'Choose the room this hotspot leads to.';
+      }
       if (t == sceneId) return 'A hotspot cannot link to its own room.';
       if (!sceneIds.contains(t)) return 'The linked room no longer exists.';
     }
@@ -157,7 +159,8 @@ class PanoramaRules {
                     'pitch': h.pitch,
                     'type': h.type == HotspotType.sceneLink ? 'scene' : 'info',
                     'text': h.label,
-                    if (h.type == HotspotType.sceneLink) 'sceneId': h.targetSceneId,
+                    if (h.type == HotspotType.sceneLink)
+                      'sceneId': h.targetSceneId,
                     'hsType': h.type.key,
                     'description': h.description,
                   },

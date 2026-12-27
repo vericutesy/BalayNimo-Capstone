@@ -67,10 +67,6 @@ class AccountScaffold extends ConsumerWidget {
                   .textTheme
                   .headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Align(
-              alignment: Alignment.centerLeft,
-              child: VerificationChip(user.verificationStatus)),
           const SizedBox(height: 20),
           if (!isLandlord)
             Card(
@@ -87,15 +83,7 @@ class AccountScaffold extends ConsumerWidget {
               child: ListTile(
                 leading: const Icon(Icons.shield_outlined),
                 title: const Text(AppStrings.verification),
-                subtitle: Text(switch (user.verificationStatus) {
-                  VerificationStatus.pending =>
-                    'Your documents are being reviewed.',
-                  VerificationStatus.rejected =>
-                    'Your submission was rejected. Tap to resubmit.',
-                  _ => isLandlord
-                      ? 'Verify to publish listings.'
-                      : 'Verify to apply for rentals.',
-                }),
+                subtitle: const Text('Tap to view your verification.'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/verification'),
               ),

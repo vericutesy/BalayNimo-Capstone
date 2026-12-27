@@ -28,8 +28,11 @@ Future<void> openChat(
     names: {tenantId: tenantName, landlordId: landlordName},
   );
   String? id;
-  final ok = await runGuarded(context, (_) {},
-      () async => id = await ref.read(messagingRepositoryProvider).ensure(conv));
+  final ok = await runGuarded(
+      context,
+      (_) {},
+      () async =>
+          id = await ref.read(messagingRepositoryProvider).ensure(conv));
   if (ok && id != null && context.mounted) context.push('/chat/$id');
 }
 
@@ -75,7 +78,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   /// Marks the thread read once per newer incoming message.
   void _markRead(Conversation c, String me) {
     final at = c.lastMessageAt;
-    if (at == null || _markedFor == at || !ConversationRules.isUnread(c, me)) return;
+    if (at == null || _markedFor == at || !ConversationRules.isUnread(c, me)) {
+      return;
+    }
     _markedFor = at;
     ref.read(messagingRepositoryProvider).markRead(c.id, me).catchError((_) {});
   }
@@ -83,7 +88,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserProvider).valueOrNull;
-    final conv = ref.watch(conversationProvider(widget.conversationId)).valueOrNull;
+    final conv =
+        ref.watch(conversationProvider(widget.conversationId)).valueOrNull;
     final msgs = ref.watch(chatMessagesProvider(widget.conversationId));
     final theme = Theme.of(context);
     if (me == null || conv == null) {
@@ -91,14 +97,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           appBar: AppBar(),
           body: const Center(child: CircularProgressIndicator()));
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _markRead(conv, me.uid));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _markRead(conv, me.uid));
     final time = DateFormat.jm();
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(conv.otherName(me.uid), style: theme.textTheme.titleMedium),
           Text(conv.propertyTitle,
-              style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              style: theme.textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
         ]),
         actions: [
           IconButton(
@@ -112,7 +121,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         Expanded(
           child: msgs.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => const Center(child: Text('Could not load messages.')),
+            error: (_, __) =>
+                const Center(child: Text('Could not load messages.')),
             data: (items) => items.isEmpty
                 ? const Center(child: Text('Say hello \u{1F44B}'))
                 : ListView.builder(
@@ -123,12 +133,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       final m = items[i];
                       final mine = m.senderId == me.uid;
                       return Align(
-                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                        alignment:
+                            mine ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 3),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
                           constraints: BoxConstraints(
-                              maxWidth: MediaQuery.of(context).size.width * 0.75),
+                              maxWidth:
+                                  MediaQuery.of(context).size.width * 0.75),
                           decoration: BoxDecoration(
                             color: mine
                                 ? theme.colorScheme.primaryContainer

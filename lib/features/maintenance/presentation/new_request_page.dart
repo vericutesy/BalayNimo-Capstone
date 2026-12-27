@@ -38,8 +38,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
   Future<void> _addPhotos() async {
     final room = MaintenanceRules.maxPhotos - _photos.length;
     if (room <= 0) return;
-    final picked =
-        await ImagePicker().pickMultiImage(maxWidth: 1600, imageQuality: 75, limit: room);
+    final picked = await ImagePicker()
+        .pickMultiImage(maxWidth: 1600, imageQuality: 75, limit: room);
     final bytes = <Uint8List>[];
     for (final x in picked.take(room)) {
       bytes.add(await x.readAsBytes());
@@ -50,7 +50,9 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
   Future<void> _submit(List<Lease> leases) async {
     final me = ref.read(currentUserProvider).valueOrNull;
     if (me == null) return;
-    final lease = leases.where((l) => l.id == (_leaseId ?? leases.firstOrNull?.id)).firstOrNull;
+    final lease = leases
+        .where((l) => l.id == (_leaseId ?? leases.firstOrNull?.id))
+        .firstOrNull;
     final err = MaintenanceRules.validateNew(
       title: _title.text,
       description: _desc.text,
@@ -108,7 +110,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                       decoration: const InputDecoration(labelText: 'Home'),
                       items: [
                         for (final l in leases)
-                          DropdownMenuItem(value: l.id, child: Text(l.propertyTitle)),
+                          DropdownMenuItem(
+                              value: l.id, child: Text(l.propertyTitle)),
                       ],
                       onChanged: (v) => setState(() => _leaseId = v),
                     ),
@@ -126,7 +129,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                       ),
                   ]),
                   const SizedBox(height: 16),
-                  Text('How urgent is it?', style: Theme.of(context).textTheme.titleSmall),
+                  Text('How urgent is it?',
+                      style: Theme.of(context).textTheme.titleSmall),
                   const SizedBox(height: 6),
                   SegmentedButton<MaintenancePriority>(
                     segments: [
@@ -134,7 +138,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                         ButtonSegment(value: p, label: Text(p.label)),
                     ],
                     selected: {_priority},
-                    onSelectionChanged: (s) => setState(() => _priority = s.first),
+                    onSelectionChanged: (s) =>
+                        setState(() => _priority = s.first),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -166,7 +171,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                             child: const CircleAvatar(
                                 radius: 11,
                                 backgroundColor: Colors.black54,
-                                child: Icon(Icons.close, size: 14, color: Colors.white)),
+                                child: Icon(Icons.close,
+                                    size: 14, color: Colors.white)),
                           ),
                         ),
                       ]),
@@ -174,7 +180,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                       OutlinedButton.icon(
                         onPressed: _addPhotos,
                         icon: const Icon(Icons.add_a_photo_outlined),
-                        label: Text('Photos (${_photos.length}/${MaintenanceRules.maxPhotos})'),
+                        label: Text(
+                            'Photos (${_photos.length}/${MaintenanceRules.maxPhotos})'),
                       ),
                   ]),
                   const SizedBox(height: 20),

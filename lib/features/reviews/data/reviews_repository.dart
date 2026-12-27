@@ -83,7 +83,8 @@ class ReviewsRepositoryImpl implements ReviewsRepository {
   ReviewsRepositoryImpl(this._db);
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('reviews');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('reviews');
 
   @override
   Stream<Review?> watchOne(String leaseId, String reviewerId) => _col
@@ -116,7 +117,9 @@ class ReviewsRepositoryImpl implements ReviewsRepository {
   }) async {
     try {
       // create() semantics via the rules: the deterministic id allows one review per person per lease.
-      await _col.doc(ReviewRules.idFor(lease.id, reviewerId)).set(ReviewMapper.toCreateMap(
+      await _col
+          .doc(ReviewRules.idFor(lease.id, reviewerId))
+          .set(ReviewMapper.toCreateMap(
             lease,
             reviewerId: reviewerId,
             reviewerName: reviewerName,
@@ -145,12 +148,12 @@ class ReviewsRepositoryImpl implements ReviewsRepository {
   }
 }
 
-final reviewsRepositoryProvider =
-    Provider<ReviewsRepository>((ref) => ReviewsRepositoryImpl(ref.watch(firestoreProvider)));
+final reviewsRepositoryProvider = Provider<ReviewsRepository>(
+    (ref) => ReviewsRepositoryImpl(ref.watch(firestoreProvider)));
 
 /// A person's review of a lease (null if none yet).
-final leaseReviewProvider =
-    StreamProvider.autoDispose.family<Review?, ({String leaseId, String reviewerId})>((ref, k) {
+final leaseReviewProvider = StreamProvider.autoDispose
+    .family<Review?, ({String leaseId, String reviewerId})>((ref, k) {
   return ref.watch(reviewsRepositoryProvider).watchOne(k.leaseId, k.reviewerId);
 });
 

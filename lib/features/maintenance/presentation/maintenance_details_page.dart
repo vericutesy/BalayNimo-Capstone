@@ -30,7 +30,8 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
   }
 
   Future<void> _run(Future<void> Function() action, {String? done}) async {
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), action);
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), action);
     if (ok && done != null && mounted) showMessage(context, done);
   }
 
@@ -66,12 +67,17 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
           TextField(
             controller: cost,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Repair cost in PHP (optional)'),
+            decoration: const InputDecoration(
+                labelText: 'Repair cost in PHP (optional)'),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Resolve')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Resolve')),
         ],
       ),
     );
@@ -90,7 +96,8 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
     final ok = await runGuarded(
       context,
       (b) => setState(() => _busy = b),
-      () => repo.addUpdate(id, authorId: me.uid, authorName: me.displayName, text: text),
+      () => repo.addUpdate(id,
+          authorId: me.uid, authorName: me.displayName, text: text),
     );
     if (ok) _comment.clear();
   }
@@ -105,9 +112,12 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
       appBar: AppBar(title: const Text('Maintenance request')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load this request.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load this request.')),
         data: (r) {
-          if (r == null || me == null) return const Center(child: Text('Not found.'));
+          if (r == null || me == null) {
+            return const Center(child: Text('Not found.'));
+          }
           final isLandlord = me.uid == r.landlordId;
           final isTenant = me.uid == r.tenantId;
           final theme = Theme.of(context);
@@ -116,7 +126,8 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
             Row(children: [
               Expanded(
                 child: Text(r.title,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800)),
               ),
               MaintenanceStatusChip(r.status),
             ]),
@@ -124,7 +135,9 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
             Text('${r.category.label} · ${r.propertyTitle}'),
             Text(
               '${r.priority.label} priority · target ${r.priority.slaHours >= 48 ? '${r.priority.slaHours ~/ 24} days' : '${r.priority.slaHours} hours'}',
-              style: TextStyle(color: priorityColor(r.priority), fontWeight: FontWeight.w600),
+              style: TextStyle(
+                  color: priorityColor(r.priority),
+                  fontWeight: FontWeight.w600),
             ),
             if (isLandlord) Text('Reported by ${r.tenantName}'),
             const SizedBox(height: 12),
@@ -141,7 +154,8 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
                     onTap: () => showDialog<void>(
                       context: context,
                       builder: (_) => Dialog(
-                        child: InteractiveViewer(child: Image.network(r.photos[i].url)),
+                        child: InteractiveViewer(
+                            child: Image.network(r.photos[i].url)),
                       ),
                     ),
                     child: ClipRRect(
@@ -166,11 +180,15 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Resolution', style: theme.textTheme.titleSmall),
-                    if (r.resolutionNotes.isNotEmpty) Text(r.resolutionNotes),
-                    if (r.costCentavos != null) Text('Cost: ${Money.peso(r.costCentavos!)}'),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Resolution', style: theme.textTheme.titleSmall),
+                        if (r.resolutionNotes.isNotEmpty)
+                          Text(r.resolutionNotes),
+                        if (r.costCentavos != null)
+                          Text('Cost: ${Money.peso(r.costCentavos!)}'),
+                      ]),
                 ),
               ),
             ],
@@ -182,7 +200,9 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
             if (thread.isEmpty) const Text('No messages yet.'),
             for (final u in thread)
               Align(
-                alignment: u.authorId == me.uid ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: u.authorId == me.uid
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
                 child: Container(
                   margin: const EdgeInsets.symmetric(vertical: 4),
                   padding: const EdgeInsets.all(10),
@@ -193,12 +213,15 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
                         : theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(u.authorName, style: theme.textTheme.labelSmall),
-                    Text(u.text),
-                    if (u.createdAt != null)
-                      Text(_stamp.format(u.createdAt!), style: theme.textTheme.labelSmall),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(u.authorName, style: theme.textTheme.labelSmall),
+                        Text(u.text),
+                        if (u.createdAt != null)
+                          Text(_stamp.format(u.createdAt!),
+                              style: theme.textTheme.labelSmall),
+                      ]),
                 ),
               ),
             const SizedBox(height: 8),
@@ -208,7 +231,11 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
                   controller: _comment,
                   decoration: const InputDecoration(hintText: 'Add a message'),
                   maxLength: MaintenanceRules.maxText,
-                  buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                  buildCounter: (_,
+                          {required currentLength,
+                          required isFocused,
+                          maxLength}) =>
+                      null,
                 ),
               ),
               IconButton.filled(
@@ -233,21 +260,26 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
             onPressed: _busy ? null : () => _run(() => repo.acknowledge(r.id)),
             child: const Text('Acknowledge'),
           ),
-        if (MaintenanceRules.landlordCanMove(s, MaintenanceStatus.scheduled)) ...[
+        if (MaintenanceRules.landlordCanMove(
+            s, MaintenanceStatus.scheduled)) ...[
           gap,
           OutlinedButton(
             onPressed: _busy ? null : () => _schedule(repo, r.id),
-            child: Text(s == MaintenanceStatus.scheduled ? 'Reschedule visit' : 'Schedule a visit'),
+            child: Text(s == MaintenanceStatus.scheduled
+                ? 'Reschedule visit'
+                : 'Schedule a visit'),
           ),
         ],
-        if (MaintenanceRules.landlordCanMove(s, MaintenanceStatus.inProgress)) ...[
+        if (MaintenanceRules.landlordCanMove(
+            s, MaintenanceStatus.inProgress)) ...[
           gap,
           OutlinedButton(
             onPressed: _busy ? null : () => _run(() => repo.startWork(r.id)),
             child: const Text('Start work'),
           ),
         ],
-        if (MaintenanceRules.landlordCanMove(s, MaintenanceStatus.resolved)) ...[
+        if (MaintenanceRules.landlordCanMove(
+            s, MaintenanceStatus.resolved)) ...[
           gap,
           FilledButton(
             onPressed: _busy ? null : () => _resolve(repo, r.id),
@@ -260,7 +292,8 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
           FilledButton(
             onPressed: _busy
                 ? null
-                : () => _run(() => repo.confirm(r.id), done: 'Thanks for confirming.'),
+                : () => _run(() => repo.confirm(r.id),
+                    done: 'Thanks for confirming.'),
             child: const Text('Confirm it is fixed'),
           ),
         if (MaintenanceRules.tenantCanReopen(s)) ...[

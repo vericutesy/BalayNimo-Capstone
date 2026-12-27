@@ -39,7 +39,8 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
       );
 
   static PanoramaScene sceneFromMap(String id, Map<String, dynamic> m) {
-    final view = (m['initialView'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final view =
+        (m['initialView'] as Map?)?.cast<String, dynamic>() ?? const {};
     return PanoramaScene(
       id: id,
       title: (m['title'] as String?) ?? '',
@@ -84,12 +85,14 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
     try {
       final existing = await _scenes(propertyId).get();
       if (existing.docs.length >= PanoramaRules.maxScenes) {
-        throw const Failure('You can add up to ${PanoramaRules.maxScenes} rooms.');
+        throw const Failure(
+            'You can add up to ${PanoramaRules.maxScenes} rooms.');
       }
       final ref = _scenes(propertyId).doc();
       final path = 'properties/$propertyId/panoramas/${ref.id}.jpg';
       final file = _storage.ref(path);
-      await file.putData(jpegBytes, SettableMetadata(contentType: 'image/jpeg'));
+      await file.putData(
+          jpegBytes, SettableMetadata(contentType: 'image/jpeg'));
       final url = await file.getDownloadURL();
       final nextOrder = existing.docs
               .map((d) => (d.data()['order'] as num?)?.toInt() ?? 0)
@@ -114,7 +117,8 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
     }
   }
 
-  Future<void> _update(String propertyId, String sceneId, Map<String, dynamic> data) async {
+  Future<void> _update(
+      String propertyId, String sceneId, Map<String, dynamic> data) async {
     try {
       await _scenes(propertyId)
           .doc(sceneId)
@@ -127,7 +131,8 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
   @override
   Future<void> updateSceneInfo(String propertyId, String sceneId,
           {required String title, required String roomType}) =>
-      _update(propertyId, sceneId, {'title': title.trim(), 'roomType': roomType.trim()});
+      _update(propertyId, sceneId,
+          {'title': title.trim(), 'roomType': roomType.trim()});
 
   @override
   Future<void> saveHotspots(
@@ -136,15 +141,16 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
       throw const Failure(
           'A room can have at most ${PanoramaRules.maxHotspotsPerScene} hotspots.');
     }
-    return _update(propertyId, sceneId,
-        {'hotspots': hotspots.map(hotspotToMap).toList()});
+    return _update(
+        propertyId, sceneId, {'hotspots': hotspots.map(hotspotToMap).toList()});
   }
 
   @override
   Future<void> saveInitialView(String propertyId, String sceneId,
           {required double yaw, required double pitch, required double hfov}) =>
-      _update(propertyId, sceneId,
-          {'initialView': {'yaw': yaw, 'pitch': pitch, 'hfov': hfov}});
+      _update(propertyId, sceneId, {
+        'initialView': {'yaw': yaw, 'pitch': pitch, 'hfov': hfov}
+      });
 
   @override
   Future<void> setDefault(String propertyId, String sceneId) async {

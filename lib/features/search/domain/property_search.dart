@@ -119,7 +119,9 @@ class PropertyFilter {
         verifiedOnly: verifiedOnly,
         with360Only: with360Only,
         near: clearNear ? null : (near ?? this.near),
-        radiusKm: clearNear ? null : (setRadius || radiusKm != null ? radiusKm : this.radiusKm),
+        radiusKm: clearNear
+            ? null
+            : (setRadius || radiusKm != null ? radiusKm : this.radiusKm),
         sort: sort ?? this.sort,
       );
 
@@ -154,10 +156,8 @@ class PropertySearch {
   static bool matches(Property p, PropertyFilter f) {
     if (!PropertyRulesVisibility.isVisible(p)) return false;
 
-    final tokens = f.query
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty);
+    final tokens =
+        f.query.toLowerCase().split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
     if (tokens.isNotEmpty) {
       final haystack = [
         p.title,
@@ -168,22 +168,32 @@ class PropertySearch {
       ].join(' ').toLowerCase();
       if (!tokens.every(haystack.contains)) return false;
     }
-    if (f.minPriceCentavos != null && p.priceCentavos < f.minPriceCentavos!) return false;
-    if (f.maxPriceCentavos != null && p.priceCentavos > f.maxPriceCentavos!) return false;
+    if (f.minPriceCentavos != null && p.priceCentavos < f.minPriceCentavos!) {
+      return false;
+    }
+    if (f.maxPriceCentavos != null && p.priceCentavos > f.maxPriceCentavos!) {
+      return false;
+    }
     if (f.types.isNotEmpty && !f.types.contains(p.type)) return false;
     if (f.minBedrooms != null && p.bedrooms < f.minBedrooms!) return false;
     if (f.occupants != null && p.maxOccupants < f.occupants!) return false;
     if (f.requirePetsAllowed && !p.petsAllowed) return false;
     if (f.requireSmokingAllowed && !p.smokingAllowed) return false;
-    if (f.furnishings.isNotEmpty && !f.furnishings.contains(p.furnishing)) return false;
-    if (f.amenities.isNotEmpty && !p.amenities.toSet().containsAll(f.amenities)) {
+    if (f.furnishings.isNotEmpty && !f.furnishings.contains(p.furnishing)) {
+      return false;
+    }
+    if (f.amenities.isNotEmpty &&
+        !p.amenities.toSet().containsAll(f.amenities)) {
       return false;
     }
     if (f.leaseMonths != null &&
-        (f.leaseMonths! < p.minLeaseMonths || f.leaseMonths! > p.maxLeaseMonths)) {
+        (f.leaseMonths! < p.minLeaseMonths ||
+            f.leaseMonths! > p.maxLeaseMonths)) {
       return false;
     }
-    if (f.availableBy != null && p.availableFrom.isAfter(f.availableBy!)) return false;
+    if (f.availableBy != null && p.availableFrom.isAfter(f.availableBy!)) {
+      return false;
+    }
     if (f.verifiedOnly && !p.isVerifiedListing) return false;
     if (f.with360Only && !p.hasPanorama) return false;
     if (f.near != null && f.radiusKm != null) {
@@ -205,7 +215,8 @@ class PropertySearch {
           out.sort(_byNewest);
         } else {
           final s = {
-            for (final p in out) p.id: MatchingEngine.match(prefs, p).suitabilityScore
+            for (final p in out)
+              p.id: MatchingEngine.match(prefs, p).suitabilityScore
           };
           out.sort((a, b) {
             final c = s[b.id]!.compareTo(s[a.id]!);

@@ -22,7 +22,9 @@ class AlertMapper {
       propertyTitle: (d['propertyTitle'] as String?) ?? '',
       category: (d['category'] as String?) ?? 'other',
       riskScore: score,
-      level: d['level'] == null ? RiskLevel.forScore(score) : RiskLevel.parse(d['level'] as String?),
+      level: d['level'] == null
+          ? RiskLevel.forScore(score)
+          : RiskLevel.parse(d['level'] as String?),
       reasons: ((d['reasons'] as List?) ?? const []).cast<String>(),
       suggestedAction: (d['suggestedAction'] as String?) ?? '',
       status: AlertStatus.parse(d['status'] as String?),
@@ -57,10 +59,11 @@ class AlertsRepositoryImpl implements AlertsRepository {
   }
 }
 
-final alertsRepositoryProvider =
-    Provider<AlertsRepository>((ref) => AlertsRepositoryImpl(ref.watch(firestoreProvider)));
+final alertsRepositoryProvider = Provider<AlertsRepository>(
+    (ref) => AlertsRepositoryImpl(ref.watch(firestoreProvider)));
 
-final myAlertsProvider = StreamProvider.autoDispose<List<MaintenanceAlert>>((ref) {
+final myAlertsProvider =
+    StreamProvider.autoDispose<List<MaintenanceAlert>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null) return const Stream.empty();
   return ref.watch(alertsRepositoryProvider).watchForLandlord(user.uid);

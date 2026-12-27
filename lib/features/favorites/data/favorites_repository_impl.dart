@@ -8,7 +8,8 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
   FavoritesRepositoryImpl(this._db);
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('favorites');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('favorites');
 
   @override
   Stream<List<Favorite>> watchFavorites(String uid) => _col
@@ -17,7 +18,9 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
       .snapshots()
       .map((s) => s.docs.map((d) {
             final m = d.data();
-            final snap = (m['propertySnapshot'] as Map?)?.cast<String, dynamic>() ?? const {};
+            final snap =
+                (m['propertySnapshot'] as Map?)?.cast<String, dynamic>() ??
+                    const {};
             return Favorite(
               propertyId: (m['propertyId'] as String?) ?? '',
               title: (snap['title'] as String?) ?? '',
@@ -29,7 +32,8 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
           }).toList());
 
   @override
-  Future<void> toggle(String uid, Property property, {required bool isFavorite}) async {
+  Future<void> toggle(String uid, Property property,
+      {required bool isFavorite}) async {
     if (isFavorite) return remove(uid, property.id);
     try {
       await _col.doc(FavoritesRepository.docId(uid, property.id)).set({

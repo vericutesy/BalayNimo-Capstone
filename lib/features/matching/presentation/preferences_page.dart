@@ -44,7 +44,8 @@ class _PreferencesPageState extends ConsumerState<PreferencesPage> {
     _min = TextEditingController(text: _pesos(p.budgetMinCentavos));
     _max = TextEditingController(text: _pesos(p.budgetMaxCentavos));
     _occupants = TextEditingController(text: p.occupants?.toString() ?? '');
-    _lease = TextEditingController(text: p.preferredLeaseMonths?.toString() ?? '');
+    _lease =
+        TextEditingController(text: p.preferredLeaseMonths?.toString() ?? '');
     _pets = p.hasPets;
     _smoker = p.smoker;
     _types = {...p.propertyTypes};
@@ -99,7 +100,8 @@ class _PreferencesPageState extends ConsumerState<PreferencesPage> {
     final min = Money.parsePesos(_min.text);
     final max = Money.parsePesos(_max.text);
     if (min != null && max != null && min > max) {
-      showMessage(context, 'Minimum budget cannot exceed the maximum.', error: true);
+      showMessage(context, 'Minimum budget cannot exceed the maximum.',
+          error: true);
       return;
     }
     final uid = ref.read(currentUserProvider).valueOrNull?.uid;
@@ -107,7 +109,9 @@ class _PreferencesPageState extends ConsumerState<PreferencesPage> {
     final ok = await runGuarded(
       context,
       (b) => setState(() => _busy = b),
-      () => ref.read(profileRepositoryProvider).updateTenantPreferences(uid, _build()),
+      () => ref
+          .read(profileRepositoryProvider)
+          .updateTenantPreferences(uid, _build()),
     );
     if (ok && mounted) {
       showMessage(context, 'Preferences saved.');
@@ -156,7 +160,8 @@ class _PreferencesPageState extends ConsumerState<PreferencesPage> {
               child: TextFormField(
                 controller: _occupants,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Number of occupants'),
+                decoration:
+                    const InputDecoration(labelText: 'Number of occupants'),
                 validator: _positiveInt,
               ),
             ),
@@ -203,49 +208,55 @@ class _PreferencesPageState extends ConsumerState<PreferencesPage> {
               FilterChip(
                 label: Text(a),
                 selected: _amenities.contains(a),
-                onSelected: (s) =>
-                    setState(() => s ? _amenities.add(a) : _amenities.remove(a)),
+                onSelected: (s) => setState(
+                    () => s ? _amenities.add(a) : _amenities.remove(a)),
               ),
           ]),
           const SizedBox(height: 20),
           Text('Places I want to be near', style: h),
           const SizedBox(height: 4),
-          Text('Workplace, school, family... Homes outside the radius score lower.',
+          Text(
+              'Workplace, school, family... Homes outside the radius score lower.',
               style: Theme.of(context).textTheme.bodySmall),
           for (var i = 0; i < _locations.length; i++)
             Card(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    const Icon(Icons.place_outlined),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Text(_locations[i].label,
-                            maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    IconButton(
-                      tooltip: 'Remove',
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(() => _locations.removeAt(i)),
-                    ),
-                  ]),
-                  Row(children: [
-                    Text('Within ${_locations[i].radiusKm.round()} km'),
-                    Expanded(
-                      child: Slider(
-                        min: 1,
-                        max: 30,
-                        divisions: 29,
-                        value: _locations[i].radiusKm.clamp(1, 30).toDouble(),
-                        onChanged: (v) => setState(() => _locations[i] = PreferredLocation(
-                            label: _locations[i].label,
-                            lat: _locations[i].lat,
-                            lng: _locations[i].lng,
-                            radiusKm: v)),
-                      ),
-                    ),
-                  ]),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const Icon(Icons.place_outlined),
+                        const SizedBox(width: 8),
+                        Expanded(
+                            child: Text(_locations[i].label,
+                                maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        IconButton(
+                          tooltip: 'Remove',
+                          icon: const Icon(Icons.close),
+                          onPressed: () =>
+                              setState(() => _locations.removeAt(i)),
+                        ),
+                      ]),
+                      Row(children: [
+                        Text('Within ${_locations[i].radiusKm.round()} km'),
+                        Expanded(
+                          child: Slider(
+                            min: 1,
+                            max: 30,
+                            divisions: 29,
+                            value:
+                                _locations[i].radiusKm.clamp(1, 30).toDouble(),
+                            onChanged: (v) => setState(() => _locations[i] =
+                                PreferredLocation(
+                                    label: _locations[i].label,
+                                    lat: _locations[i].lat,
+                                    lng: _locations[i].lng,
+                                    radiusKm: v)),
+                          ),
+                        ),
+                      ]),
+                    ]),
               ),
             ),
           Align(
@@ -253,7 +264,9 @@ class _PreferencesPageState extends ConsumerState<PreferencesPage> {
             child: TextButton.icon(
               onPressed: _locations.length >= 3 ? null : _addLocation,
               icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(_locations.length >= 3 ? 'Maximum of 3 places' : 'Add a place'),
+              label: Text(_locations.length >= 3
+                  ? 'Maximum of 3 places'
+                  : 'Add a place'),
             ),
           ),
           const SizedBox(height: 24),

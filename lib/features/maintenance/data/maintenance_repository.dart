@@ -27,13 +27,16 @@ abstract class MaintenanceRepository {
   Future<void> resolve(String id, {required String notes, int? costCentavos});
 
   Future<void> addUpdate(String id,
-      {required String authorId, required String authorName, required String text});
+      {required String authorId,
+      required String authorName,
+      required String text});
 }
 
 class MaintenanceMapper {
   const MaintenanceMapper._();
 
-  static MaintenanceRequest fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  static MaintenanceRequest fromDoc(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
     DateTime? ts(String k) => (d[k] as Timestamp?)?.toDate();
     return MaintenanceRequest(
@@ -49,7 +52,8 @@ class MaintenanceMapper {
       title: (d['title'] as String?) ?? '',
       description: (d['description'] as String?) ?? '',
       photos: ((d['photos'] as List?) ?? const [])
-          .map((e) => MaintenancePhoto.fromMap((e as Map).cast<String, dynamic>()))
+          .map((e) =>
+              MaintenancePhoto.fromMap((e as Map).cast<String, dynamic>()))
           .toList(),
       status: MaintenanceStatus.parse(d['status'] as String?),
       scheduledAt: ts('scheduledAt'),
@@ -61,7 +65,8 @@ class MaintenanceMapper {
     );
   }
 
-  static MaintenanceUpdate updateFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  static MaintenanceUpdate updateFromDoc(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
     return MaintenanceUpdate(
       id: doc.id,
@@ -89,7 +94,8 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
       .map((s) => s.docs.map(MaintenanceMapper.fromDoc).toList());
 
   @override
-  Stream<List<MaintenanceRequest>> watchForTenant(String uid) => _list('tenantId', uid);
+  Stream<List<MaintenanceRequest>> watchForTenant(String uid) =>
+      _list('tenantId', uid);
 
   @override
   Stream<List<MaintenanceRequest>> watchForLandlord(String uid) =>
@@ -111,22 +117,27 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
 
   Future<void> _update(String id, Map<String, dynamic> data) async {
     try {
-      await _col.doc(id).update({...data, 'updatedAt': FieldValue.serverTimestamp()});
+      await _col
+          .doc(id)
+          .update({...data, 'updatedAt': FieldValue.serverTimestamp()});
     } catch (e) {
       throw Failure.from(e);
     }
   }
 
   @override
-  Future<String> create(MaintenanceRequest r, List<Uint8List> photoBytes) async {
+  Future<String> create(
+      MaintenanceRequest r, List<Uint8List> photoBytes) async {
     try {
       final ref = _col.doc();
       final photos = <MaintenancePhoto>[];
       for (var i = 0; i < photoBytes.length; i++) {
         final path = 'maintenance/${r.tenantId}/${ref.id}/$i.jpg';
         final file = _storage.ref(path);
-        await file.putData(photoBytes[i], SettableMetadata(contentType: 'image/jpeg'));
-        photos.add(MaintenancePhoto(path: path, url: await file.getDownloadURL()));
+        await file.putData(
+            photoBytes[i], SettableMetadata(contentType: 'image/jpeg'));
+        photos.add(
+            MaintenancePhoto(path: path, url: await file.getDownloadURL()));
       }
       await ref.set({
         'leaseId': r.leaseId,
@@ -156,7 +167,8 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
       _update(id, {'status': MaintenanceStatus.cancelled.key});
 
   @override
-  Future<void> confirm(String id) => _update(id, {'status': MaintenanceStatus.closed.key});
+  Future<void> confirm(String id) =>
+      _update(id, {'status': MaintenanceStatus.closed.key});
 
   @override
   Future<void> reopen(String id) => _update(id, {
@@ -189,7 +201,9 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
 
   @override
   Future<void> addUpdate(String id,
-      {required String authorId, required String authorName, required String text}) async {
+      {required String authorId,
+      required String authorName,
+      required String text}) async {
     final t = text.trim();
     if (t.isEmpty) throw const Failure('Write a message first.');
     if (t.length > MaintenanceRules.maxText) {

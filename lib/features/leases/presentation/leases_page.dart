@@ -11,7 +11,9 @@ import 'package:balaynimo/shared/providers/firebase_providers.dart';
 Color leaseStatusColor(LeaseStatus s) => switch (s) {
       LeaseStatus.active => Colors.green,
       LeaseStatus.pendingSignature => Colors.orange,
-      LeaseStatus.renewalRequested || LeaseStatus.terminationRequested => Colors.blue,
+      LeaseStatus.renewalRequested ||
+      LeaseStatus.terminationRequested =>
+        Colors.blue,
       LeaseStatus.terminated || LeaseStatus.expired => Colors.grey,
     };
 
@@ -55,7 +57,8 @@ class LeasesPage extends ConsumerWidget {
               final l = items[i];
               return Card(
                 child: ListTile(
-                  title: Text(l.propertyTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(l.propertyTitle,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
                       '${isLandlord ? l.tenantName : l.landlordName} · ${Money.peso(l.rentCentavos)} / month'),
                   trailing: LeaseStatusChip(LeaseRules.effectiveStatus(l, now)),

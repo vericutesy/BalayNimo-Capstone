@@ -14,7 +14,8 @@ class LocationResult {
 }
 
 String locationFailureMessage(LocationFailure f) => switch (f) {
-      LocationFailure.serviceDisabled => 'Turn on location services to use this.',
+      LocationFailure.serviceDisabled =>
+        'Turn on location services to use this.',
       LocationFailure.denied => 'Location permission was denied.',
       LocationFailure.deniedForever =>
         'Location is blocked. Enable it for BalayNimo in system settings.',

@@ -58,6 +58,8 @@ class NotificationRules {
   }
 
   /// Ids of unread items, for "mark all as read".
-  static List<String> unreadIds(Iterable<AppNotification> items) =>
-      [for (final n in items) if (!n.read) n.id];
+  static List<String> unreadIds(Iterable<AppNotification> items) => [
+        for (final n in items)
+          if (!n.read) n.id
+      ];
 }

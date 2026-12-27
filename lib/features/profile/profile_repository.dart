@@ -28,7 +28,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
   final FirebaseFirestore _db;
 
   @override
-  Future<void> updateTenantPreferences(String uid, TenantPreferences prefs) async {
+  Future<void> updateTenantPreferences(
+      String uid, TenantPreferences prefs) async {
     try {
       await _db.collection('users').doc(uid).update({
         'tenantProfile': prefs.toMap(),

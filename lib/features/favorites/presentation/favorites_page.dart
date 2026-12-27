@@ -18,7 +18,8 @@ class FavoritesPage extends ConsumerWidget {
       appBar: AppBar(title: const Text('Saved homes')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load your saved homes.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load your saved homes.')),
         data: (items) => items.isEmpty
             ? const Center(
                 child: Padding(
@@ -50,8 +51,10 @@ class FavoritesPage extends ConsumerWidget {
                                       const Icon(Icons.home_outlined)),
                         ),
                       ),
-                      title: Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${Money.peso(f.priceCentavos)} / month\n${f.city}'),
+                      title: Text(f.title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(
+                          '${Money.peso(f.priceCentavos)} / month\n${f.city}'),
                       isThreeLine: true,
                       trailing: IconButton(
                         tooltip: 'Remove',

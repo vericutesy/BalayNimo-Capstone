@@ -25,21 +25,29 @@ class PropertyRules {
       issues.add('Title must be at most $maxTitleLength characters.');
     }
     if (p.description.trim().length < minDescriptionLength) {
-      issues.add('Description needs at least $minDescriptionLength characters.');
+      issues
+          .add('Description needs at least $minDescriptionLength characters.');
     }
-    if (p.priceCentavos <= 0) issues.add('Monthly rent must be greater than zero.');
+    if (p.priceCentavos <= 0) {
+      issues.add('Monthly rent must be greater than zero.');
+    }
     if (p.maxOccupants < 1) issues.add('Maximum occupants must be at least 1.');
-    if (p.minLeaseMonths < 1) issues.add('Minimum lease must be at least 1 month.');
+    if (p.minLeaseMonths < 1) {
+      issues.add('Minimum lease must be at least 1 month.');
+    }
     if (p.minLeaseMonths > p.maxLeaseMonths) {
       issues.add('Minimum lease cannot exceed maximum lease.');
     }
-    if (p.address.city.trim().isEmpty) issues.add('Add the city or municipality.');
+    if (p.address.city.trim().isEmpty) {
+      issues.add('Add the city or municipality.');
+    }
     if (p.address.barangay.trim().isEmpty) issues.add('Add the barangay.');
     if (!isValidPhCoordinate(p.location.lat, p.location.lng)) {
       issues.add('Set a valid location inside the Philippines.');
     }
     if (p.images.length < minImages) {
-      issues.add('Upload at least $minImages photos (you have ${p.images.length}).');
+      issues.add(
+          'Upload at least $minImages photos (you have ${p.images.length}).');
     }
     if (p.images.length > maxImages) {
       issues.add('At most $maxImages photos are allowed.');
@@ -75,7 +83,8 @@ class PropertyRules {
     return false;
   }
 
-  static bool landlordCanSubmit(PropertyStatus from) => _submittable.contains(from);
+  static bool landlordCanSubmit(PropertyStatus from) =>
+      _submittable.contains(from);
 
   /// Status a listing gets after the landlord saves content edits.
   static PropertyStatus statusAfterEdit(PropertyStatus current) =>
@@ -84,5 +93,6 @@ class PropertyRules {
           : PropertyStatus.pendingReview;
 
   /// Only active listings are visible to tenants.
-  static bool isPubliclyVisible(Property p) => p.status == PropertyStatus.active;
+  static bool isPubliclyVisible(Property p) =>
+      p.status == PropertyStatus.active;
 }

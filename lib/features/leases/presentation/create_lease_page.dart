@@ -28,8 +28,8 @@ class CreateLeasePage extends ConsumerStatefulWidget {
 
 class _CreateLeasePageState extends ConsumerState<CreateLeasePage> {
   late DateTime _start = widget.application.moveInDate;
-  late final TextEditingController _rent =
-      TextEditingController(text: '${(widget.application.rentCentavos / 100).round()}');
+  late final TextEditingController _rent = TextEditingController(
+      text: '${(widget.application.rentCentavos / 100).round()}');
   final _deposit = TextEditingController();
   final _advance = TextEditingController();
   late final TextEditingController _months =
@@ -48,7 +48,8 @@ class _CreateLeasePageState extends ConsumerState<CreateLeasePage> {
   }
 
   void _seedFromProperty() {
-    final p = ref.read(propertyProvider(widget.application.propertyId)).valueOrNull;
+    final p =
+        ref.read(propertyProvider(widget.application.propertyId)).valueOrNull;
     if (p == null || _seeded) return;
     _seeded = true;
     final rent = widget.application.rentCentavos;
@@ -88,7 +89,8 @@ class _CreateLeasePageState extends ConsumerState<CreateLeasePage> {
       depositCentavos: Money.parsePesos(_deposit.text) ?? 0,
       advanceCentavos: Money.parsePesos(_advance.text) ?? 0,
       startDate: DateTime(_start.year, _start.month, _start.day),
-      endDate: LeaseRules.endDateFor(DateTime(_start.year, _start.month, _start.day), months),
+      endDate: LeaseRules.endDateFor(
+          DateTime(_start.year, _start.month, _start.day), months),
       paymentDueDay: int.tryParse(_dueDay.text.trim()) ?? 0,
       terms: _terms.text.trim(),
     );
@@ -110,7 +112,8 @@ class _CreateLeasePageState extends ConsumerState<CreateLeasePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Create lease')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        Text('${widget.application.propertyTitle} · ${widget.application.tenantName}',
+        Text(
+            '${widget.application.propertyTitle} · ${widget.application.tenantName}',
             style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 16),
         ListTile(
@@ -118,7 +121,8 @@ class _CreateLeasePageState extends ConsumerState<CreateLeasePage> {
           leading: const Icon(Icons.event_outlined),
           title: const Text('Start date'),
           subtitle: Text(Dates.short(_start)),
-          trailing: TextButton(onPressed: _pickStart, child: const Text('Change')),
+          trailing:
+              TextButton(onPressed: _pickStart, child: const Text('Change')),
         ),
         Row(children: [
           Expanded(

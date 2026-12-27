@@ -12,7 +12,8 @@ abstract class MessagingRepository {
 
   /// Opens the thread, creating it on first contact.
   Future<String> ensure(Conversation c);
-  Future<void> send(String conversationId, {required String senderId, required String text});
+  Future<void> send(String conversationId,
+      {required String senderId, required String text});
   Future<void> markRead(String conversationId, String uid);
 }
 
@@ -21,7 +22,8 @@ class ConversationMapper {
 
   static Conversation fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
-    final names = ((d['names'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v'));
+    final names =
+        ((d['names'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v'));
     final read = <String, DateTime>{};
     ((d['lastRead'] as Map?) ?? const {}).forEach((k, v) {
       if (v is Timestamp) read['$k'] = v.toDate();
@@ -40,7 +42,8 @@ class ConversationMapper {
     );
   }
 
-  static ChatMessage messageFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  static ChatMessage messageFromDoc(
+      DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
     return ChatMessage(
       id: doc.id,
@@ -55,7 +58,8 @@ class MessagingRepositoryImpl implements MessagingRepository {
   MessagingRepositoryImpl(this._db);
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('conversations');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('conversations');
 
   @override
   Stream<List<Conversation>> watchMine(String uid) => _col
@@ -133,7 +137,9 @@ class MessagingRepositoryImpl implements MessagingRepository {
   @override
   Future<void> markRead(String conversationId, String uid) async {
     try {
-      await _col.doc(conversationId).update({'lastRead.$uid': FieldValue.serverTimestamp()});
+      await _col
+          .doc(conversationId)
+          .update({'lastRead.$uid': FieldValue.serverTimestamp()});
     } catch (e) {
       throw Failure.from(e);
     }
@@ -143,7 +149,8 @@ class MessagingRepositoryImpl implements MessagingRepository {
 final messagingRepositoryProvider = Provider<MessagingRepository>(
     (ref) => MessagingRepositoryImpl(ref.watch(firestoreProvider)));
 
-final myConversationsProvider = StreamProvider.autoDispose<List<Conversation>>((ref) {
+final myConversationsProvider =
+    StreamProvider.autoDispose<List<Conversation>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null) return const Stream.empty();
   return ref.watch(messagingRepositoryProvider).watchMine(user.uid);
@@ -157,7 +164,8 @@ final unreadConversationsProvider = Provider.autoDispose<int>((ref) {
 });
 
 final conversationProvider = StreamProvider.autoDispose
-    .family<Conversation?, String>((ref, id) => ref.watch(messagingRepositoryProvider).watch(id));
+    .family<Conversation?, String>(
+        (ref, id) => ref.watch(messagingRepositoryProvider).watch(id));
 
 final chatMessagesProvider = StreamProvider.autoDispose
     .family<List<ChatMessage>, String>(

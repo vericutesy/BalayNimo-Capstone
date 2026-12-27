@@ -42,8 +42,9 @@ enum ListingVerification {
   verified,
   rejected;
 
-  static ListingVerification parse(String? v) => ListingVerification.values
-      .firstWhere((e) => e.name == v, orElse: () => ListingVerification.unverified);
+  static ListingVerification parse(String? v) =>
+      ListingVerification.values.firstWhere((e) => e.name == v,
+          orElse: () => ListingVerification.unverified);
 }
 
 enum Furnishing {
@@ -99,7 +100,8 @@ class PropertyAddress {
 }
 
 class GeoLocation {
-  const GeoLocation({required this.lat, required this.lng, required this.geohash});
+  const GeoLocation(
+      {required this.lat, required this.lng, required this.geohash});
   final double lat;
   final double lng;
   final String geohash;
@@ -196,7 +198,8 @@ class Property {
 
   String? get coverImageUrl => images.isEmpty ? null : images.first.url;
   bool get isVerifiedListing =>
-      verification == ListingVerification.verified && status == PropertyStatus.active;
+      verification == ListingVerification.verified &&
+      status == PropertyStatus.active;
 
   Property copyWith({
     PropertyStatus? status,

@@ -22,14 +22,18 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   Future<void> _toggle(String uid, bool on) => runGuarded(
         context,
         (b) => setState(() => _busy = b),
-        () => ref.read(profileRepositoryProvider).setPredictiveMaintenance(uid, on),
+        () => ref
+            .read(profileRepositoryProvider)
+            .setPredictiveMaintenance(uid, on),
       );
 
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserProvider).valueOrNull;
     final alerts = ref.watch(myAlertsProvider);
-    if (me == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (me == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final enabled = me.predictiveMaintenance;
     return Scaffold(
       appBar: AppBar(title: const Text('Maintenance insights')),
@@ -49,13 +53,15 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         if (!enabled)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Text('Turn this on to see risk alerts. It takes a moment to analyse your history.',
+            child: Text(
+                'Turn this on to see risk alerts. It takes a moment to analyse your history.',
                 textAlign: TextAlign.center),
           )
         else
           alerts.when(
             loading: () => const Padding(
-                padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator())),
             error: (_, __) => const Text('Could not load insights.'),
             data: (items) {
               if (items.isEmpty) {
@@ -70,8 +76,12 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 for (final a in items)
                   _AlertCard(
                     alert: a,
-                    onStatus: (s) => runGuarded(context, (_) {},
-                        () => ref.read(alertsRepositoryProvider).setStatus(a.id, s)),
+                    onStatus: (s) => runGuarded(
+                        context,
+                        (_) {},
+                        () => ref
+                            .read(alertsRepositoryProvider)
+                            .setStatus(a.id, s)),
                   ),
               ]);
             },
@@ -109,19 +119,23 @@ class _AlertCard extends StatelessWidget {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(
                 child: Text('${cat.label} · ${a.propertyTitle}',
                     style: theme.textTheme.titleMedium),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration:
-                    BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                    color: color, borderRadius: BorderRadius.circular(20)),
                 child: Text('${a.level.label} · ${a.riskScore}',
                     style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12)),
               ),
             ]),
             const SizedBox(height: 8),
@@ -134,14 +148,19 @@ class _AlertCard extends StatelessWidget {
             for (final r in a.reasons)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('• '),
-                  Expanded(child: Text(r)),
-                ]),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('• '),
+                      Expanded(child: Text(r)),
+                    ]),
               ),
-            if (next != null) Text('Next report likely $next.', style: theme.textTheme.bodySmall),
+            if (next != null)
+              Text('Next report likely $next.',
+                  style: theme.textTheme.bodySmall),
             const SizedBox(height: 8),
-            Text(a.suggestedAction, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(a.suggestedAction,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Row(children: [
               if (active) ...[

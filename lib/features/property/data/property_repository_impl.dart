@@ -1,4 +1,4 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -14,7 +14,8 @@ class PropertyRepositoryImpl implements PropertyRepository {
   final FirebaseFirestore _db;
   final FirebaseStorage _storage;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('properties');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('properties');
 
   @override
   String newId() => _col.doc().id;
@@ -50,9 +51,9 @@ class PropertyRepositoryImpl implements PropertyRepository {
   Future<void> create(Property property, List<Uint8List> images) async {
     try {
       // Document first (rules for Storage check the owner via this doc).
-      await _col
-          .doc(property.id)
-          .set(PropertyMapper.toMap(property.copyWith(images: const []), isCreate: true));
+      await _col.doc(property.id).set(PropertyMapper.toMap(
+          property.copyWith(images: const []),
+          isCreate: true));
       if (images.isNotEmpty) {
         final uploaded = await _upload(property.id, images, 0);
         await _col.doc(property.id).update(PropertyMapper.toMap(
@@ -129,7 +130,8 @@ class PropertyRepositoryImpl implements PropertyRepository {
       .where('landlordId', isEqualTo: landlordId)
       .orderBy('updatedAt', descending: true)
       .snapshots()
-      .map((s) => s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
+      .map((s) =>
+          s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
 
   @override
   Stream<Property?> watchProperty(String propertyId) =>
@@ -143,14 +145,16 @@ class PropertyRepositoryImpl implements PropertyRepository {
       .orderBy('createdAt', descending: true)
       .limit(limit)
       .snapshots()
-      .map((s) => s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
+      .map((s) =>
+          s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
 
   @override
   Stream<List<Property>> watchPendingReview() => _col
       .where('status', isEqualTo: PropertyStatus.pendingReview.key)
       .orderBy('updatedAt')
       .snapshots()
-      .map((s) => s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
+      .map((s) =>
+          s.docs.map((d) => PropertyMapper.fromMap(d.id, d.data())).toList());
 
   @override
   Future<void> review({
@@ -162,9 +166,12 @@ class PropertyRepositoryImpl implements PropertyRepository {
     try {
       final batch = _db.batch();
       batch.update(_col.doc(propertyId), {
-        'status': (approve ? PropertyStatus.active : PropertyStatus.rejected).key,
-        'verificationStatus':
-            (approve ? ListingVerification.verified : ListingVerification.rejected).name,
+        'status':
+            (approve ? PropertyStatus.active : PropertyStatus.rejected).key,
+        'verificationStatus': (approve
+                ? ListingVerification.verified
+                : ListingVerification.rejected)
+            .name,
         if (approve) 'verificationRejectReason': FieldValue.delete(),
         if (!approve) 'verificationRejectReason': reason,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -181,4 +188,3 @@ class PropertyRepositoryImpl implements PropertyRepository {
     }
   }
 }
-

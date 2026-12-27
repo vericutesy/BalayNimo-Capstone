@@ -18,8 +18,7 @@ class PanoramaViewerPage extends ConsumerWidget {
       appBar: AppBar(title: Text(title ?? '360° tour')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) =>
-            const Center(child: Text('Could not load the tour.')),
+        error: (_, __) => const Center(child: Text('Could not load the tour.')),
         data: (scenes) {
           if (scenes.isEmpty) {
             return const Center(
@@ -44,7 +43,8 @@ class PanoramaViewerPage extends ConsumerWidget {
     );
   }
 
-  void _showHotspot(BuildContext context, String label, String description, String type) {
+  void _showHotspot(
+      BuildContext context, String label, String description, String type) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,

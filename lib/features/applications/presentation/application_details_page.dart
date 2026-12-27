@@ -27,7 +27,8 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() action, {String? done}) async {
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), action);
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), action);
     if (ok && done != null && mounted) showMessage(context, done);
   }
 
@@ -38,9 +39,13 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
       builder: (ctx) => AlertDialog(
         title: Text(title),
         content: TextField(
-            controller: c, maxLines: 3, autofocus: true, decoration: InputDecoration(hintText: hint)),
+            controller: c,
+            maxLines: 3,
+            autofocus: true,
+            decoration: InputDecoration(hintText: hint)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               if (c.text.trim().isNotEmpty) Navigator.pop(ctx, c.text.trim());
@@ -76,9 +81,12 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
       appBar: AppBar(title: const Text('Application')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load this application.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load this application.')),
         data: (a) {
-          if (a == null || me == null) return const Center(child: Text('Not found.'));
+          if (a == null || me == null) {
+            return const Center(child: Text('Not found.'));
+          }
           final isLandlord = me.uid == a.landlordId;
           final isTenant = me.uid == a.tenantId;
           final theme = Theme.of(context);
@@ -86,31 +94,36 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
             Row(children: [
               Expanded(
                 child: Text(a.propertyTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800)),
               ),
               ApplicationStatusChip(a.status),
             ]),
             const SizedBox(height: 4),
             TextButton(
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+              style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
               onPressed: () => context.push('/property/${a.propertyId}'),
               child: const Text('View listing'),
             ),
             const Divider(),
-            _kv('Applicant', '${a.tenantName}${a.tenantVerified ? ' (verified)' : ''}'),
+            _kv('Applicant',
+                '${a.tenantName}${a.tenantVerified ? ' (verified)' : ''}'),
             _kv('Rent', '${Money.peso(a.rentCentavos)} / month'),
             _kv('Move-in', Dates.short(a.moveInDate)),
             _kv('Lease', '${a.leaseMonths} months'),
             _kv('Occupants', '${a.occupants}'),
             if (a.message.isNotEmpty) _kv('Message', a.message),
-            if (a.status == ApplicationStatus.rejected && a.rejectReason != null)
+            if (a.status == ApplicationStatus.rejected &&
+                a.rejectReason != null)
               _kv('Reason', a.rejectReason!),
             if (isLandlord) ...[
               const SizedBox(height: 12),
               _MatchSummary(a.match),
             ],
             const SizedBox(height: 16),
-            _visitSection(a, isLandlord: isLandlord, isTenant: isTenant, repo: repo),
+            _visitSection(a,
+                isLandlord: isLandlord, isTenant: isTenant, repo: repo),
             const SizedBox(height: 16),
             if (isTenant || isLandlord)
               OutlinedButton.icon(
@@ -127,7 +140,9 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
                   propertyTitle: a.propertyTitle,
                 ),
                 icon: const Icon(Icons.chat_bubble_outline),
-                label: Text(isLandlord ? 'Message the applicant' : 'Message the landlord'),
+                label: Text(isLandlord
+                    ? 'Message the applicant'
+                    : 'Message the landlord'),
               ),
             const SizedBox(height: 16),
             if (isTenant) ..._tenantActions(a, repo),
@@ -139,12 +154,18 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
   }
 
   Widget _visitSection(RentalApplication a,
-      {required bool isLandlord, required bool isTenant, required ApplicationsRepository repo}) {
+      {required bool isLandlord,
+      required bool isTenant,
+      required ApplicationsRepository repo}) {
     final theme = Theme.of(context);
-    final canPropose = isLandlord && ApplicationRules.landlordCanProposeVisit(a);
+    final canPropose =
+        isLandlord && ApplicationRules.landlordCanProposeVisit(a);
     final canRespond = isTenant && ApplicationRules.tenantCanRespondToVisit(a);
-    final canComplete = isLandlord && ApplicationRules.landlordCanCompleteVisit(a);
-    if (a.visitStatus == VisitStatus.none && !canPropose) return const SizedBox.shrink();
+    final canComplete =
+        isLandlord && ApplicationRules.landlordCanCompleteVisit(a);
+    if (a.visitStatus == VisitStatus.none && !canPropose) {
+      return const SizedBox.shrink();
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -163,14 +184,18 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
                     : () async {
                         final at = await _pickVisitTime();
                         if (at == null || !mounted) return;
-                        final err = ApplicationRules.validateVisit(at, DateTime.now());
+                        final err =
+                            ApplicationRules.validateVisit(at, DateTime.now());
                         if (err != null) {
                           showMessage(context, err, error: true);
                           return;
                         }
-                        await _run(() => repo.proposeVisit(a.id, at), done: 'Visit proposed.');
+                        await _run(() => repo.proposeVisit(a.id, at),
+                            done: 'Visit proposed.');
                       },
-                child: Text(a.visitAt == null ? 'Propose a visit' : 'Propose another time'),
+                child: Text(a.visitAt == null
+                    ? 'Propose a visit'
+                    : 'Propose another time'),
               ),
             if (canRespond) ...[
               FilledButton(
@@ -183,13 +208,15 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
               OutlinedButton(
                 onPressed: _busy
                     ? null
-                    : () => _run(() => repo.respondToVisit(a.id, accept: false)),
+                    : () =>
+                        _run(() => repo.respondToVisit(a.id, accept: false)),
                 child: const Text('Decline'),
               ),
             ],
             if (canComplete)
               OutlinedButton(
-                onPressed: _busy ? null : () => _run(() => repo.completeVisit(a.id)),
+                onPressed:
+                    _busy ? null : () => _run(() => repo.completeVisit(a.id)),
                 child: const Text('Mark visit done'),
               ),
           ]),
@@ -198,12 +225,15 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
     );
   }
 
-  List<Widget> _tenantActions(RentalApplication a, ApplicationsRepository repo) => [
+  List<Widget> _tenantActions(
+          RentalApplication a, ApplicationsRepository repo) =>
+      [
         if (ApplicationRules.tenantCanWithdraw(a.status))
           OutlinedButton(
             onPressed: _busy
                 ? null
-                : () => _run(() => repo.withdraw(a.id), done: 'Application withdrawn.'),
+                : () => _run(() => repo.withdraw(a.id),
+                    done: 'Application withdrawn.'),
             child: const Text('Withdraw application'),
           ),
         if (a.status == ApplicationStatus.leased)
@@ -215,32 +245,39 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
           const Card(
             child: Padding(
               padding: EdgeInsets.all(14),
-              child: Text('Approved! The landlord will send you a lease to sign.'),
+              child:
+                  Text('Approved! The landlord will send you a lease to sign.'),
             ),
           ),
       ];
 
-  List<Widget> _landlordActions(RentalApplication a, ApplicationsRepository repo, AppUser me) {
+  List<Widget> _landlordActions(
+      RentalApplication a, ApplicationsRepository repo, AppUser me) {
     const gap = SizedBox(height: 10);
     return [
-      if (ApplicationRules.landlordCanMove(a.status, ApplicationStatus.underReview))
+      if (ApplicationRules.landlordCanMove(
+          a.status, ApplicationStatus.underReview))
         OutlinedButton(
           onPressed: _busy
               ? null
-              : () => _run(() => repo.setStatus(a.id, ApplicationStatus.underReview)),
+              : () => _run(
+                  () => repo.setStatus(a.id, ApplicationStatus.underReview)),
           child: const Text('Mark as under review'),
         ),
-      if (ApplicationRules.landlordCanMove(a.status, ApplicationStatus.approved)) ...[
+      if (ApplicationRules.landlordCanMove(
+          a.status, ApplicationStatus.approved)) ...[
         gap,
         FilledButton(
           onPressed: _busy
               ? null
-              : () => _run(() => repo.setStatus(a.id, ApplicationStatus.approved),
+              : () => _run(
+                  () => repo.setStatus(a.id, ApplicationStatus.approved),
                   done: 'Application approved.'),
           child: const Text('Approve'),
         ),
       ],
-      if (ApplicationRules.landlordCanMove(a.status, ApplicationStatus.rejected)) ...[
+      if (ApplicationRules.landlordCanMove(
+          a.status, ApplicationStatus.rejected)) ...[
         gap,
         OutlinedButton(
           onPressed: _busy
@@ -248,7 +285,8 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
               : () async {
                   final reason = await _askText('Reason for rejecting');
                   if (reason == null) return;
-                  await _run(() => repo.setStatus(a.id, ApplicationStatus.rejected,
+                  await _run(() => repo.setStatus(
+                      a.id, ApplicationStatus.rejected,
                       rejectReason: reason));
                 },
           child: const Text('Reject'),
@@ -276,7 +314,9 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 100, child: Text(k, style: Theme.of(context).textTheme.bodySmall)),
+          SizedBox(
+              width: 100,
+              child: Text(k, style: Theme.of(context).textTheme.bodySmall)),
           Expanded(child: Text(v)),
         ]),
       );
@@ -296,16 +336,20 @@ class _MatchSummary extends StatelessWidget {
           Text('Applicant fit', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: _stat(theme, '${m.compatibility}%', 'Compatibility')),
+            Expanded(
+                child: _stat(theme, '${m.compatibility}%', 'Compatibility')),
             Expanded(child: _stat(theme, '${m.suitability}', 'Suitability')),
           ]),
           for (final d in m.dealBreakers)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(children: [
-                Icon(Icons.warning_amber_rounded, size: 18, color: theme.colorScheme.error),
+                Icon(Icons.warning_amber_rounded,
+                    size: 18, color: theme.colorScheme.error),
                 const SizedBox(width: 6),
-                Expanded(child: Text(d, style: TextStyle(color: theme.colorScheme.error))),
+                Expanded(
+                    child: Text(d,
+                        style: TextStyle(color: theme.colorScheme.error))),
               ]),
             ),
         ]),
@@ -316,7 +360,9 @@ class _MatchSummary extends StatelessWidget {
   Widget _stat(ThemeData t, String v, String l) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(v, style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(v,
+              style: t.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800)),
           Text(l, style: t.textTheme.bodySmall),
         ],
       );

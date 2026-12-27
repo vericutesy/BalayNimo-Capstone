@@ -68,14 +68,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(labelText: AppStrings.fullName),
+                      decoration:
+                          const InputDecoration(labelText: AppStrings.fullName),
                       validator: Validators.required,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: AppStrings.email),
+                      decoration:
+                          const InputDecoration(labelText: AppStrings.email),
                       validator: Validators.email,
                     ),
                     const SizedBox(height: 14),
@@ -93,7 +95,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       decoration: InputDecoration(
                         labelText: AppStrings.password,
                         suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                          icon: Icon(_obscure
+                              ? Icons.visibility
+                              : Icons.visibility_off),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
@@ -103,8 +107,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     TextFormField(
                       controller: _confirm,
                       obscureText: _obscure,
-                      decoration:
-                          const InputDecoration(labelText: AppStrings.confirmPassword),
+                      decoration: const InputDecoration(
+                          labelText: AppStrings.confirmPassword),
                       validator: Validators.matches(() => _password.text),
                     ),
                     const SizedBox(height: 24),
@@ -114,7 +118,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                           ? const SizedBox(
                               height: 22,
                               width: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5))
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2.5))
                           : const Text(AppStrings.register),
                     ),
                     const SizedBox(height: 8),

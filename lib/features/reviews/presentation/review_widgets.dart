@@ -14,7 +14,8 @@ class StarRow extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 1; i <= 5; i++)
           Icon(
             rating >= i
@@ -45,7 +46,8 @@ class ReviewTile extends StatelessWidget {
             StarRow(review.rating.toDouble()),
             const Spacer(),
             if (review.createdAt != null)
-              Text(Dates.short(review.createdAt!), style: theme.textTheme.bodySmall),
+              Text(Dates.short(review.createdAt!),
+                  style: theme.textTheme.bodySmall),
           ]),
           const SizedBox(height: 4),
           Text('${review.reviewerName} on ${review.propertyTitle}',
@@ -60,7 +62,9 @@ class ReviewTile extends StatelessWidget {
                 style: TextStyle(color: theme.colorScheme.error)),
           ] else if (a != null) ...[
             const SizedBox(height: 8),
-            Chip(label: Text(a.status.label), visualDensity: VisualDensity.compact),
+            Chip(
+                label: Text(a.status.label),
+                visualDensity: VisualDensity.compact),
           ],
           if (trailing != null) ...[const SizedBox(height: 4), trailing!],
         ]),
@@ -71,15 +75,18 @@ class ReviewTile extends StatelessWidget {
 
 /// Lets the user rate the other party once a lease qualifies, and shows what they wrote.
 class LeaseReviewSection extends ConsumerWidget {
-  const LeaseReviewSection({super.key, required this.lease, required this.uid, required this.name});
+  const LeaseReviewSection(
+      {super.key, required this.lease, required this.uid, required this.name});
   final Lease lease;
   final String uid;
   final String name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mine = ref.watch(leaseReviewProvider((leaseId: lease.id, reviewerId: uid)));
-    final aboutMe = ref.watch(reviewsAboutMeProvider).valueOrNull ?? const <Review>[];
+    final mine =
+        ref.watch(leaseReviewProvider((leaseId: lease.id, reviewerId: uid)));
+    final aboutMe =
+        ref.watch(reviewsAboutMeProvider).valueOrNull ?? const <Review>[];
     final received = aboutMe.where((r) => r.leaseId == lease.id).toList();
     final other = uid == lease.tenantId ? 'landlord' : 'tenant';
     final theme = Theme.of(context);
@@ -88,8 +95,11 @@ class LeaseReviewSection extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
       data: (review) {
-        final can = ReviewRules.canReview(lease, uid, DateTime.now(), alreadyReviewed: review != null);
-        if (review == null && !can && received.isEmpty) return const SizedBox.shrink();
+        final can = ReviewRules.canReview(lease, uid, DateTime.now(),
+            alreadyReviewed: review != null);
+        if (review == null && !can && received.isEmpty) {
+          return const SizedBox.shrink();
+        }
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Reviews', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -123,7 +133,8 @@ class LeaseReviewSection extends ConsumerWidget {
   Future<void> _write(BuildContext context, WidgetRef ref) async {
     final result = await showDialog<({int rating, String comment})>(
       context: context,
-      builder: (_) => _RatingDialog(title: 'Rate your ${uid == lease.tenantId ? 'landlord' : 'tenant'}'),
+      builder: (_) => _RatingDialog(
+          title: 'Rate your ${uid == lease.tenantId ? 'landlord' : 'tenant'}'),
     );
     if (result == null || !context.mounted) return;
     await runGuarded(
@@ -151,13 +162,17 @@ Future<void> appealReview(BuildContext context, WidgetRef ref, Review r) async {
         maxLines: 4,
         maxLength: ReviewRules.maxAppealLength,
         autofocus: true,
-        decoration: const InputDecoration(hintText: 'Tell the admin what is inaccurate or unfair.'),
+        decoration: const InputDecoration(
+            hintText: 'Tell the admin what is inaccurate or unfair.'),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         FilledButton(
           onPressed: () {
-            if (ReviewRules.validateAppeal(c.text) == null) Navigator.pop(ctx, c.text.trim());
+            if (ReviewRules.validateAppeal(c.text) == null) {
+              Navigator.pop(ctx, c.text.trim());
+            }
           },
           child: const Text('Submit'),
         ),
@@ -165,8 +180,8 @@ Future<void> appealReview(BuildContext context, WidgetRef ref, Review r) async {
     ),
   );
   if (reason == null || !context.mounted) return;
-  final ok = await runGuarded(
-      context, (_) {}, () => ref.read(reviewsRepositoryProvider).appeal(r, reason: reason));
+  final ok = await runGuarded(context, (_) {},
+      () => ref.read(reviewsRepositoryProvider).appeal(r, reason: reason));
   if (ok && context.mounted) showMessage(context, 'Appeal sent to the admin.');
 }
 
@@ -205,22 +220,28 @@ class _RatingDialogState extends State<_RatingDialog> {
             controller: _comment,
             maxLines: 4,
             maxLength: ReviewRules.maxCommentLength,
-            decoration: const InputDecoration(hintText: 'Share your experience (optional)'),
+            decoration: const InputDecoration(
+                hintText: 'Share your experience (optional)'),
           ),
           if (_error != null)
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(_error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
-              final e = ReviewRules.validateRating(_rating == 0 ? null : _rating) ??
-                  ReviewRules.validateComment(_comment.text);
+              final e =
+                  ReviewRules.validateRating(_rating == 0 ? null : _rating) ??
+                      ReviewRules.validateComment(_comment.text);
               if (e != null) {
                 setState(() => _error = e);
                 return;
               }
-              Navigator.pop(context, (rating: _rating, comment: _comment.text.trim()));
+              Navigator.pop(
+                  context, (rating: _rating, comment: _comment.text.trim()));
             },
             child: const Text('Submit'),
           ),
@@ -230,7 +251,8 @@ class _RatingDialogState extends State<_RatingDialog> {
 
 /// Compact rating summary of a landlord for listing pages; tap for all reviews.
 class LandlordRatingCard extends ConsumerWidget {
-  const LandlordRatingCard({super.key, required this.landlordId, required this.landlordName});
+  const LandlordRatingCard(
+      {super.key, required this.landlordId, required this.landlordName});
   final String landlordId;
   final String landlordName;
 
@@ -252,7 +274,8 @@ class LandlordRatingCard extends ConsumerWidget {
             trailing: s.count == 0 ? null : const Icon(Icons.chevron_right),
             onTap: s.count == 0
                 ? null
-                : () => context.push('/landlord-reviews/$landlordId?name=${Uri.encodeComponent(landlordName)}'),
+                : () => context.push(
+                    '/landlord-reviews/$landlordId?name=${Uri.encodeComponent(landlordName)}'),
           ),
         );
       },
@@ -261,7 +284,8 @@ class LandlordRatingCard extends ConsumerWidget {
 }
 
 class LandlordReviewsPage extends ConsumerWidget {
-  const LandlordReviewsPage({super.key, required this.landlordId, this.name = 'Landlord'});
+  const LandlordReviewsPage(
+      {super.key, required this.landlordId, this.name = 'Landlord'});
   final String landlordId;
   final String name;
 
@@ -273,7 +297,8 @@ class LandlordReviewsPage extends ConsumerWidget {
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text('Could not load reviews.')),
-        data: (reviews) => ListView(padding: const EdgeInsets.all(16), children: [
+        data: (reviews) =>
+            ListView(padding: const EdgeInsets.all(16), children: [
           for (final r in reviews) ReviewTile(r),
           if (reviews.isEmpty) const Center(child: Text('No reviews yet.')),
         ]),

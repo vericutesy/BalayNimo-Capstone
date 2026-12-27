@@ -58,7 +58,8 @@ class Funnel {
   final int approved;
   final int leased;
 
-  static double? pct(int part, int whole) => whole == 0 ? null : part * 100 / whole;
+  static double? pct(int part, int whole) =>
+      whole == 0 ? null : part * 100 / whole;
 
   double? get viewToApplicationPct => pct(applications, views);
   double? get applicationToLeasePct => pct(leased, applications);
@@ -127,7 +128,8 @@ class LandlordAnalytics {
   /// Live leases ending within [AnalyticsRules.expiringDays] days.
   final int expiringSoon;
 
-  double? get occupancyPct => listedCount == 0 ? null : occupiedCount * 100 / listedCount;
+  double? get occupancyPct =>
+      listedCount == 0 ? null : occupiedCount * 100 / listedCount;
 
   static LandlordAnalytics compute({
     required List<Lease> leases,
@@ -147,10 +149,13 @@ class LandlordAnalytics {
     // ---- occupancy ----
     final occupiedIds = {
       for (final l in live)
-        if (!l.endDate.isBefore(DateTime(now.year, now.month, now.day))) l.propertyId,
+        if (!l.endDate.isBefore(DateTime(now.year, now.month, now.day)))
+          l.propertyId,
     };
     final listed = properties
-        .where((p) => p.status == PropertyStatus.active || p.status == PropertyStatus.rented)
+        .where((p) =>
+            p.status == PropertyStatus.active ||
+            p.status == PropertyStatus.rented)
         .toList();
     final occupied = listed.where((p) => occupiedIds.contains(p.id)).length;
 
@@ -169,7 +174,9 @@ class LandlordAnalytics {
         final past = PaymentRules.daysBetween(p.dueDate, now) > 0;
         if (past) {
           pastDue++;
-          if (p.status == PeriodStatus.paid || p.status == PeriodStatus.covered) settled++;
+          if (p.status == PeriodStatus.paid || p.status == PeriodStatus.covered) {
+            settled++;
+          }
         }
       }
     }
@@ -183,7 +190,9 @@ class LandlordAnalytics {
 
     // ---- per property + funnel ----
     final perf = [
-      for (final p in properties.where((p) => p.status != PropertyStatus.draft && p.status != PropertyStatus.removed))
+      for (final p in properties.where((p) =>
+          p.status != PropertyStatus.draft &&
+          p.status != PropertyStatus.removed))
         PropertyPerformance(
           propertyId: p.id,
           title: p.title,
@@ -202,11 +211,17 @@ class LandlordAnalytics {
       views: properties.fold(0, (a, p) => a + p.stats.views),
       saves: properties.fold(0, (a, p) => a + p.stats.favorites),
       inquiries: properties.fold(0, (a, p) => a + p.stats.inquiries),
-      applications: applications.where((a) => a.status != ApplicationStatus.withdrawn).length,
-      approved: applications
-          .where((a) => a.status == ApplicationStatus.approved || a.status == ApplicationStatus.leased)
+      applications: applications
+          .where((a) => a.status != ApplicationStatus.withdrawn)
           .length,
-      leased: applications.where((a) => a.status == ApplicationStatus.leased).length,
+      approved: applications
+          .where((a) =>
+              a.status == ApplicationStatus.approved ||
+              a.status == ApplicationStatus.leased)
+          .length,
+      leased: applications
+          .where((a) => a.status == ApplicationStatus.leased)
+          .length,
     );
 
     return LandlordAnalytics(
@@ -236,7 +251,8 @@ class AnalyticsRules {
   static const expiringDays = 60;
 
   /// Paid payments grouped by the month they were paid, oldest first, zero-filled.
-  static List<MonthAmount> incomeByMonth(Iterable<Payment> payments, DateTime now) {
+  static List<MonthAmount> incomeByMonth(
+      Iterable<Payment> payments, DateTime now) {
     final totals = <String, int>{};
     for (final p in payments) {
       final at = p.paidAt;
@@ -247,14 +263,18 @@ class AnalyticsRules {
     final out = <MonthAmount>[];
     for (var i = months - 1; i >= 0; i--) {
       final d = DateTime(now.year, now.month - i);
-      out.add(MonthAmount(d.year, d.month, totals[PaymentRules.periodKey(d)] ?? 0));
+      out.add(
+          MonthAmount(d.year, d.month, totals[PaymentRules.periodKey(d)] ?? 0));
     }
     return out;
   }
 
-  static MaintenanceStats maintenanceStats(Iterable<MaintenanceRequest> items, DateTime now) {
-    final list = items.where((r) => r.status != MaintenanceStatus.cancelled).toList();
-    final resolvedList = list.where((r) => r.resolvedAt != null && r.createdAt != null).toList();
+  static MaintenanceStats maintenanceStats(
+      Iterable<MaintenanceRequest> items, DateTime now) {
+    final list =
+        items.where((r) => r.status != MaintenanceStatus.cancelled).toList();
+    final resolvedList =
+        list.where((r) => r.resolvedAt != null && r.createdAt != null).toList();
     final onTime = resolvedList
         .where((r) => !r.resolvedAt!.isAfter(MaintenanceRules.slaDeadline(r)))
         .length;
@@ -268,7 +288,8 @@ class AnalyticsRules {
       overdue: list.where((r) => MaintenanceRules.isOverdue(r, now)).length,
       resolved: resolvedList.length,
       avgResolutionHours: MaintenanceRules.averageResolutionHours(resolvedList),
-      withinTargetPct: resolvedList.isEmpty ? null : onTime * 100 / resolvedList.length,
+      withinTargetPct:
+          resolvedList.isEmpty ? null : onTime * 100 / resolvedList.length,
       costLast12MonthsCentavos: cost,
       byCategory: MaintenanceRules.countByCategory(list),
     );

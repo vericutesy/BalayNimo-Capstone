@@ -53,7 +53,9 @@ class NominatimGeocodingService implements GeocodingService {
       'zoom': '18',
     });
     final decoded = jsonDecode(await _get(uri));
-    if (decoded is! Map<String, dynamic> || decoded.containsKey('error')) return null;
+    if (decoded is! Map<String, dynamic> || decoded.containsKey('error')) {
+      return null;
+    }
     return Place.fromNominatim(decoded);
   }
 
@@ -72,7 +74,8 @@ class NominatimGeocodingService implements GeocodingService {
     } on Failure {
       rethrow;
     } catch (_) {
-      throw const Failure('Could not reach the place search. Check your connection.');
+      throw const Failure(
+          'Could not reach the place search. Check your connection.');
     }
   }
 }

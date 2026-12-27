@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/utils/validators.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
@@ -64,7 +64,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.home_work_rounded, size: 64, color: scheme.primary),
+                    Icon(Icons.home_work_rounded,
+                        size: 64, color: scheme.primary),
                     const SizedBox(height: 12),
                     Text(AppStrings.appName,
                         textAlign: TextAlign.center,
@@ -81,7 +82,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: AppStrings.email),
+                      decoration:
+                          const InputDecoration(labelText: AppStrings.email),
                       validator: Validators.email,
                     ),
                     const SizedBox(height: 14),
@@ -92,7 +94,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       decoration: InputDecoration(
                         labelText: AppStrings.password,
                         suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                          icon: Icon(_obscure
+                              ? Icons.visibility
+                              : Icons.visibility_off),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
@@ -113,14 +117,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ? const SizedBox(
                               height: 22,
                               width: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5))
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2.5))
                           : const Text(AppStrings.login),
                     ),
                     const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: _busy ? null : () => context.go('/register'),
-                      child: const Text(AppStrings.noAccount),
-                    ),
+                    if (!kIsWeb)
+                      TextButton(
+                        onPressed: _busy ? null : () => context.go('/register'),
+                        child: const Text(AppStrings.noAccount),
+                      ),
                   ],
                 ),
               ),

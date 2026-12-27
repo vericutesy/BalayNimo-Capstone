@@ -12,7 +12,7 @@ final panoramaRepositoryProvider = Provider<PanoramaRepository>((ref) {
   );
 });
 
-final panoramaScenesProvider =
-    StreamProvider.autoDispose.family<List<PanoramaScene>, String>((ref, propertyId) {
+final panoramaScenesProvider = StreamProvider.autoDispose
+    .family<List<PanoramaScene>, String>((ref, propertyId) {
   return ref.watch(panoramaRepositoryProvider).watchScenes(propertyId);
 });

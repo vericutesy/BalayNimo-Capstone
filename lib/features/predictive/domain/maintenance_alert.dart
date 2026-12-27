@@ -11,12 +11,15 @@ enum RiskLevel {
   final String key;
   final String label;
 
-  static RiskLevel parse(String? v) =>
-      RiskLevel.values.firstWhere((e) => e.key == v, orElse: () => RiskLevel.low);
+  static RiskLevel parse(String? v) => RiskLevel.values
+      .firstWhere((e) => e.key == v, orElse: () => RiskLevel.low);
 
   /// Same thresholds as functions/src/predictive.ts `levelFor`.
-  static RiskLevel forScore(int score) =>
-      score >= 70 ? high : score >= 40 ? medium : low;
+  static RiskLevel forScore(int score) => score >= 70
+      ? high
+      : score >= 40
+          ? medium
+          : low;
 }
 
 enum AlertStatus {
@@ -28,8 +31,8 @@ enum AlertStatus {
   final String key;
   final String label;
 
-  static AlertStatus parse(String? v) =>
-      AlertStatus.values.firstWhere((e) => e.key == v, orElse: () => AlertStatus.active);
+  static AlertStatus parse(String? v) => AlertStatus.values
+      .firstWhere((e) => e.key == v, orElse: () => AlertStatus.active);
 }
 
 class MaintenanceAlert {

@@ -42,7 +42,9 @@ class _MapPageState extends ConsumerState<MapPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _map.fitCamera(CameraFit.coordinates(
-        coordinates: [for (final p in items) LatLng(p.location.lat, p.location.lng)],
+        coordinates: [
+          for (final p in items) LatLng(p.location.lat, p.location.lng)
+        ],
         padding: const EdgeInsets.all(56),
         maxZoom: 16,
       ));
@@ -134,13 +136,15 @@ class _MapPageState extends ConsumerState<MapPage> {
                 borderRadius: BorderRadius.circular(28),
                 onTap: _searchArea,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(children: [
                     const Icon(Icons.search),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        filter.near?.label ?? 'Search a school, workplace or area',
+                        filter.near?.label ??
+                            'Search a school, workplace or area',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

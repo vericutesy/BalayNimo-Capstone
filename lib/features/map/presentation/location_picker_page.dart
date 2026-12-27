@@ -39,7 +39,9 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
   void initState() {
     super.initState();
     final lat = widget.initialLat, lng = widget.initialLng;
-    if (lat != null && lng != null && PropertyRules.isValidPhCoordinate(lat, lng)) {
+    if (lat != null &&
+        lng != null &&
+        PropertyRules.isValidPhCoordinate(lat, lng)) {
       _pin = LatLng(lat, lng);
     }
   }
@@ -57,7 +59,8 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
 
   Future<void> _search() async {
     final place = await Navigator.of(context).push<Place>(
-      MaterialPageRoute(builder: (_) => const PlaceSearchPage(title: 'Find the property')),
+      MaterialPageRoute(
+          builder: (_) => const PlaceSearchPage(title: 'Find the property')),
     );
     if (place != null) _moveTo(LatLng(place.lat, place.lng));
   }
@@ -76,7 +79,8 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
     final pin = _pin;
     if (pin == null) return;
     if (!PropertyRules.isValidPhCoordinate(pin.latitude, pin.longitude)) {
-      showMessage(context, 'Pick a location inside the Philippines.', error: true);
+      showMessage(context, 'Pick a location inside the Philippines.',
+          error: true);
       return;
     }
     setState(() => _busy = true);
@@ -89,8 +93,8 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
       // Address autofill is optional; the pin alone is still valid.
     }
     if (!mounted) return;
-    Navigator.of(context)
-        .pop(PickedLocation(lat: pin.latitude, lng: pin.longitude, place: place));
+    Navigator.of(context).pop(
+        PickedLocation(lat: pin.latitude, lng: pin.longitude, place: place));
   }
 
   @override
@@ -140,7 +144,8 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                 color: Colors.black.withAlpha(170),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Text(
                     _pin == null
                         ? 'Tap the map to drop the pin on the property.'

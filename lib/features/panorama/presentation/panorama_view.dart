@@ -75,11 +75,15 @@ class _PanoramaViewState extends State<PanoramaView> {
         widget.onPick?.call(
             (data['yaw'] as num).toDouble(), (data['pitch'] as num).toDouble());
       case 'hotspot':
-        widget.onHotspot?.call((data['label'] as String?) ?? '',
-            (data['description'] as String?) ?? '', (data['hsType'] as String?) ?? 'info');
+        widget.onHotspot?.call(
+            (data['label'] as String?) ?? '',
+            (data['description'] as String?) ?? '',
+            (data['hsType'] as String?) ?? 'info');
       case 'view':
-        widget.onViewReported?.call((data['yaw'] as num).toDouble(),
-            (data['pitch'] as num).toDouble(), (data['hfov'] as num).toDouble());
+        widget.onViewReported?.call(
+            (data['yaw'] as num).toDouble(),
+            (data['pitch'] as num).toDouble(),
+            (data['hfov'] as num).toDouble());
       case 'error':
         if (mounted) {
           setState(() => _error =

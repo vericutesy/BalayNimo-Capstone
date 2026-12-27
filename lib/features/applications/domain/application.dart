@@ -56,7 +56,8 @@ class MatchSnapshot {
   factory MatchSnapshot.fromMap(Map<String, dynamic>? m) => MatchSnapshot(
         compatibility: (m?['compatibility'] as num?)?.toInt() ?? 0,
         suitability: (m?['suitability'] as num?)?.toInt() ?? 0,
-        dealBreakers: ((m?['dealBreakers'] as List?) ?? const []).cast<String>(),
+        dealBreakers:
+            ((m?['dealBreakers'] as List?) ?? const []).cast<String>(),
       );
 }
 
@@ -106,7 +107,8 @@ class RentalApplication {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  static String idFor(String tenantId, String propertyId) => '${tenantId}_$propertyId';
+  static String idFor(String tenantId, String propertyId) =>
+      '${tenantId}_$propertyId';
 }
 
 class ApplicationRules {
@@ -138,7 +140,8 @@ class ApplicationRules {
   static bool tenantCanWithdraw(ApplicationStatus s) => s.isOpen;
 
   /// A withdrawn application can be re-submitted; a rejected one cannot.
-  static bool tenantCanReapply(ApplicationStatus s) => s == ApplicationStatus.withdrawn;
+  static bool tenantCanReapply(ApplicationStatus s) =>
+      s == ApplicationStatus.withdrawn;
 
   static bool landlordCanProposeVisit(RentalApplication a) =>
       (a.status == ApplicationStatus.submitted ||

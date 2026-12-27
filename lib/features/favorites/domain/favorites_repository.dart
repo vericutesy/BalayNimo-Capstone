@@ -24,7 +24,8 @@ abstract class FavoritesRepository {
   Stream<List<Favorite>> watchFavorites(String uid);
 
   /// Adds the property to favorites, or removes it when [isFavorite] is true.
-  Future<void> toggle(String uid, Property property, {required bool isFavorite});
+  Future<void> toggle(String uid, Property property,
+      {required bool isFavorite});
 
   Future<void> remove(String uid, String propertyId);
 }

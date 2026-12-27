@@ -83,17 +83,24 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
   late final _title = TextEditingController(text: _ex?.title);
   late final _desc = TextEditingController(text: _ex?.description);
   late final _price = TextEditingController(
-      text: _ex == null ? '' : (_ex!.priceCentavos / 100).toStringAsFixed(
-          _ex!.priceCentavos % 100 == 0 ? 0 : 2));
-  late final _deposit = TextEditingController(text: '${_ex?.depositMonths ?? 1}');
-  late final _advance = TextEditingController(text: '${_ex?.advanceMonths ?? 1}');
+      text: _ex == null
+          ? ''
+          : (_ex!.priceCentavos / 100)
+              .toStringAsFixed(_ex!.priceCentavos % 100 == 0 ? 0 : 2));
+  late final _deposit =
+      TextEditingController(text: '${_ex?.depositMonths ?? 1}');
+  late final _advance =
+      TextEditingController(text: '${_ex?.advanceMonths ?? 1}');
   late final _beds = TextEditingController(text: '${_ex?.bedrooms ?? 1}');
   late final _baths = TextEditingController(text: '${_ex?.bathrooms ?? 1}');
   late final _area = TextEditingController(
       text: _ex == null ? '' : _ex!.floorAreaSqm.toString());
-  late final _occupants = TextEditingController(text: '${_ex?.maxOccupants ?? 2}');
-  late final _minLease = TextEditingController(text: '${_ex?.minLeaseMonths ?? 6}');
-  late final _maxLease = TextEditingController(text: '${_ex?.maxLeaseMonths ?? 12}');
+  late final _occupants =
+      TextEditingController(text: '${_ex?.maxOccupants ?? 2}');
+  late final _minLease =
+      TextEditingController(text: '${_ex?.minLeaseMonths ?? 6}');
+  late final _maxLease =
+      TextEditingController(text: '${_ex?.maxLeaseMonths ?? 12}');
   late final _rules = TextEditingController(text: _ex?.houseRules.join('\n'));
   late final _street = TextEditingController(text: _ex?.address.street);
   late final _barangay = TextEditingController(text: _ex?.address.barangay);
@@ -126,9 +133,25 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
   @override
   void dispose() {
     for (final c in [
-      _title, _desc, _price, _deposit, _advance, _beds, _baths, _area,
-      _occupants, _minLease, _maxLease, _rules, _street, _barangay, _city,
-      _province, _zip, _lat, _lng,
+      _title,
+      _desc,
+      _price,
+      _deposit,
+      _advance,
+      _beds,
+      _baths,
+      _area,
+      _occupants,
+      _minLease,
+      _maxLease,
+      _rules,
+      _street,
+      _barangay,
+      _city,
+      _province,
+      _zip,
+      _lat,
+      _lng,
     ]) {
       c.dispose();
     }
@@ -146,14 +169,16 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
   Future<void> _addPhotos() async {
     final room = PropertyRules.maxImages - _photoCount;
     if (room <= 0) {
-      showMessage(context, 'You can add up to ${PropertyRules.maxImages} photos.',
+      showMessage(
+          context, 'You can add up to ${PropertyRules.maxImages} photos.',
           error: true);
       return;
     }
-    final picked =
-        await _picker.pickMultiImage(maxWidth: 1920, imageQuality: 80, limit: room);
+    final picked = await _picker.pickMultiImage(
+        maxWidth: 1920, imageQuality: 80, limit: room);
     if (picked.isEmpty) return;
-    final bytes = await Future.wait(picked.take(room).map((x) => x.readAsBytes()));
+    final bytes =
+        await Future.wait(picked.take(room).map((x) => x.readAsBytes()));
     if (mounted) setState(() => _newImages.addAll(bytes));
   }
 
@@ -238,7 +263,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
         province: _province.text,
         zip: _zip.text,
       ),
-      location: GeoLocation(lat: lat, lng: lng, geohash: Geohash.encode(lat, lng)),
+      location:
+          GeoLocation(lat: lat, lng: lng, geohash: Geohash.encode(lat, lng)),
       images: _existingImages,
       availableFrom: DateTime(
           _availableFrom.year, _availableFrom.month, _availableFrom.day),
@@ -279,7 +305,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
       }
     }
     final repo = ref.read(propertyRepositoryProvider);
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), () async {
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), () async {
       if (_ex == null) {
         await repo.create(property, _newImages);
       } else {
@@ -312,7 +339,10 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
 
   @override
   Widget build(BuildContext context) {
-    final h = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+    final h = Theme.of(context)
+        .textTheme
+        .titleMedium
+        ?.copyWith(fontWeight: FontWeight.w700);
     const gap = SizedBox(height: 14);
     return AbsorbPointer(
       absorbing: _busy,
@@ -323,7 +353,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
           children: [
             Text(AppStrings.photos, style: h),
             const SizedBox(height: 4),
-            Text('At least ${PropertyRules.minImages} photos are required to submit. The first photo is the cover.',
+            Text(
+                'At least ${PropertyRules.minImages} photos are required to submit. The first photo is the cover.',
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 10),
             _photoStrip(),
@@ -346,7 +377,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
             gap,
             DropdownButtonFormField<PropertyType>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: AppStrings.propertyType),
+              decoration:
+                  const InputDecoration(labelText: AppStrings.propertyType),
               items: [
                 for (final t in PropertyType.values)
                   DropdownMenuItem(value: t, child: Text(t.label)),
@@ -358,8 +390,10 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
             gap,
             TextFormField(
               controller: _price,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: AppStrings.monthlyRent),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration:
+                  const InputDecoration(labelText: AppStrings.monthlyRent),
               validator: (v) {
                 final c = Money.parsePesos(v);
                 return (c == null || c <= 0) ? 'Enter a valid amount' : null;
@@ -371,7 +405,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _deposit,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.depositMonths),
+                  decoration: const InputDecoration(
+                      labelText: AppStrings.depositMonths),
                   validator: (v) => _intIn(v, max: 12),
                 ),
               ),
@@ -380,7 +415,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _advance,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.advanceMonths),
+                  decoration: const InputDecoration(
+                      labelText: AppStrings.advanceMonths),
                   validator: (v) => _intIn(v, max: 12),
                 ),
               ),
@@ -393,7 +429,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _beds,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.bedrooms),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.bedrooms),
                   validator: (v) => _intIn(v, max: 50),
                 ),
               ),
@@ -402,7 +439,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _baths,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.bathrooms),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.bathrooms),
                   validator: (v) => _intIn(v, max: 50),
                 ),
               ),
@@ -412,8 +450,10 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
               Expanded(
                 child: TextFormField(
                   controller: _area,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: AppStrings.floorArea),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.floorArea),
                   validator: (v) {
                     final n = double.tryParse((v ?? '').trim());
                     return (n == null || n <= 0) ? 'Enter the area' : null;
@@ -425,7 +465,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _occupants,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.maxOccupants),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.maxOccupants),
                   validator: (v) => _intIn(v, min: 1, max: 50),
                 ),
               ),
@@ -433,7 +474,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
             gap,
             DropdownButtonFormField<Furnishing>(
               initialValue: _furnishing,
-              decoration: const InputDecoration(labelText: AppStrings.furnishing),
+              decoration:
+                  const InputDecoration(labelText: AppStrings.furnishing),
               items: [
                 for (final f in Furnishing.values)
                   DropdownMenuItem(value: f, child: Text(f.label)),
@@ -457,7 +499,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _minLease,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.minLease),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.minLease),
                   validator: (v) => _intIn(v, min: 1, max: 120),
                 ),
               ),
@@ -466,7 +509,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 child: TextFormField(
                   controller: _maxLease,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: AppStrings.maxLease),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.maxLease),
                   validator: (v) {
                     final base = _intIn(v, min: 1, max: 120);
                     if (base != null) return base;
@@ -493,8 +537,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                 FilterChip(
                   label: Text(a),
                   selected: _amenities.contains(a),
-                  onSelected: (s) =>
-                      setState(() => s ? _amenities.add(a) : _amenities.remove(a)),
+                  onSelected: (s) => setState(
+                      () => s ? _amenities.add(a) : _amenities.remove(a)),
                 ),
             ]),
             gap,
@@ -528,7 +572,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
               Expanded(
                 child: TextFormField(
                   controller: _province,
-                  decoration: const InputDecoration(labelText: AppStrings.province),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.province),
                 ),
               ),
               const SizedBox(width: 12),
@@ -549,7 +594,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                   onTap: _pickOnMap,
                   keyboardType: const TextInputType.numberWithOptions(
                       decimal: true, signed: true),
-                  decoration: const InputDecoration(labelText: AppStrings.latitude),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.latitude),
                   validator: (v) => _coord(v, isLat: true),
                 ),
               ),
@@ -561,7 +607,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                   onTap: _pickOnMap,
                   keyboardType: const TextInputType.numberWithOptions(
                       decimal: true, signed: true),
-                  decoration: const InputDecoration(labelText: AppStrings.longitude),
+                  decoration:
+                      const InputDecoration(labelText: AppStrings.longitude),
                   validator: (v) => _coord(v, isLat: false),
                 ),
               ),
@@ -575,7 +622,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                   : AppStrings.changeLocationOnMap),
             ),
             const SizedBox(height: 6),
-            Text(AppStrings.locationHint, style: Theme.of(context).textTheme.bodySmall),
+            Text(AppStrings.locationHint,
+                style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 28),
             if (_busy)
               const Center(child: CircularProgressIndicator())
@@ -614,7 +662,8 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                    color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(8)),
                 child: const Text('Cover',
                     style: TextStyle(color: Colors.white, fontSize: 11)),
               ),
@@ -644,11 +693,16 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
             height: 110,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+              border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant),
             ),
             child: const Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [Icon(Icons.add_a_photo_outlined), SizedBox(height: 6), Text(AppStrings.addPhotos, textAlign: TextAlign.center)],
+              children: [
+                Icon(Icons.add_a_photo_outlined),
+                SizedBox(height: 6),
+                Text(AppStrings.addPhotos, textAlign: TextAlign.center)
+              ],
             ),
           ),
         ),
@@ -668,4 +722,3 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
     );
   }
 }
-

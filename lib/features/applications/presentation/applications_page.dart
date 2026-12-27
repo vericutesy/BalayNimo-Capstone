@@ -54,16 +54,19 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
         actions: [
           IconButton(
             tooltip: _openOnly ? 'Show all' : 'Show open only',
-            icon: Icon(_openOnly ? Icons.filter_alt : Icons.filter_alt_outlined),
+            icon:
+                Icon(_openOnly ? Icons.filter_alt : Icons.filter_alt_outlined),
             onPressed: () => setState(() => _openOnly = !_openOnly),
           ),
         ],
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('Could not load applications.')),
+        error: (_, __) =>
+            const Center(child: Text('Could not load applications.')),
         data: (all) {
-          final items = _openOnly ? all.where((a) => a.status.isOpen).toList() : all;
+          final items =
+              _openOnly ? all.where((a) => a.status.isOpen).toList() : all;
           if (items.isEmpty) {
             return Center(
               child: Text(isLandlord

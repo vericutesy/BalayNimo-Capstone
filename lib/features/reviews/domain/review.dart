@@ -24,8 +24,8 @@ enum AppealStatus {
   final String key;
   final String label;
 
-  static AppealStatus parse(String? v) =>
-      AppealStatus.values.firstWhere((e) => e.key == v, orElse: () => AppealStatus.open);
+  static AppealStatus parse(String? v) => AppealStatus.values
+      .firstWhere((e) => e.key == v, orElse: () => AppealStatus.open);
 }
 
 class ReviewAppeal {
@@ -74,7 +74,8 @@ class Review {
 }
 
 class ReviewSummary {
-  const ReviewSummary({required this.count, required this.average, required this.distribution});
+  const ReviewSummary(
+      {required this.count, required this.average, required this.distribution});
   final int count;
 
   /// Plain average of visible reviews; 0 when there are none.
@@ -96,7 +97,8 @@ class ReviewRules {
   /// A live lease must be at least this old before either side can review it.
   static const liveLeaseMinDays = 30;
 
-  static String idFor(String leaseId, String reviewerId) => '${leaseId}_$reviewerId';
+  static String idFor(String leaseId, String reviewerId) =>
+      '${leaseId}_$reviewerId';
 
   static ReviewTarget targetFor(Lease lease, String uid) =>
       uid == lease.tenantId ? ReviewTarget.landlord : ReviewTarget.tenant;
@@ -106,14 +108,16 @@ class ReviewRules {
 
   /// Either side of a signed lease may review once it ended, or once it has run
   /// for [liveLeaseMinDays]. One review per person per lease.
-  static bool canReview(Lease lease, String uid, DateTime now, {required bool alreadyReviewed}) {
+  static bool canReview(Lease lease, String uid, DateTime now,
+      {required bool alreadyReviewed}) {
     if (alreadyReviewed) return false;
     if (uid != lease.tenantId && uid != lease.landlordId) return false;
     final s = lease.status;
     if (s == LeaseStatus.terminated || s == LeaseStatus.expired) return true;
     if (!s.isLive) return false;
     if (!lease.endDate.isAfter(now)) return true; // ran its full term
-    return !now.isBefore(lease.startDate.add(const Duration(days: liveLeaseMinDays)));
+    return !now
+        .isBefore(lease.startDate.add(const Duration(days: liveLeaseMinDays)));
   }
 
   static String? validateRating(int? rating) {
@@ -124,12 +128,18 @@ class ReviewRules {
   }
 
   static String? validateComment(String text) =>
-      text.trim().length > maxCommentLength ? 'Keep it under $maxCommentLength characters.' : null;
+      text.trim().length > maxCommentLength
+          ? 'Keep it under $maxCommentLength characters.'
+          : null;
 
   static String? validateAppeal(String text) {
     final t = text.trim();
-    if (t.length < minAppealLength) return 'Explain the problem in at least $minAppealLength characters.';
-    if (t.length > maxAppealLength) return 'Keep it under $maxAppealLength characters.';
+    if (t.length < minAppealLength) {
+      return 'Explain the problem in at least $minAppealLength characters.';
+    }
+    if (t.length > maxAppealLength) {
+      return 'Keep it under $maxAppealLength characters.';
+    }
     return null;
   }
 
@@ -150,7 +160,8 @@ class ReviewRules {
       sum += r.rating;
       n++;
     }
-    return ReviewSummary(count: n, average: n == 0 ? 0 : sum / n, distribution: dist);
+    return ReviewSummary(
+        count: n, average: n == 0 ? 0 : sum / n, distribution: dist);
   }
 
   /// Newest first; reviews without a timestamp yet (just written) on top.
@@ -176,6 +187,9 @@ enum TrustLevel {
   const TrustLevel(this.label);
   final String label;
 
-  static TrustLevel forScore(double score) =>
-      score >= 85 ? excellent : score >= 65 ? good : building;
+  static TrustLevel forScore(double score) => score >= 85
+      ? excellent
+      : score >= 65
+          ? good
+          : building;
 }

@@ -7,8 +7,8 @@ enum UserRole {
   landlord,
   admin;
 
-  static UserRole parse(String? v) =>
-      UserRole.values.firstWhere((e) => e.name == v, orElse: () => UserRole.tenant);
+  static UserRole parse(String? v) => UserRole.values
+      .firstWhere((e) => e.name == v, orElse: () => UserRole.tenant);
 }
 
 enum VerificationStatus {
@@ -17,8 +17,9 @@ enum VerificationStatus {
   verified,
   rejected;
 
-  static VerificationStatus parse(String? v) => VerificationStatus.values
-      .firstWhere((e) => e.name == v, orElse: () => VerificationStatus.unverified);
+  static VerificationStatus parse(String? v) =>
+      VerificationStatus.values.firstWhere((e) => e.name == v,
+          orElse: () => VerificationStatus.unverified);
 }
 
 enum AccountStatus {
@@ -31,7 +32,8 @@ enum AccountStatus {
 }
 
 class EmergencyContact {
-  const EmergencyContact({this.name = '', this.relationship = '', this.phone = ''});
+  const EmergencyContact(
+      {this.name = '', this.relationship = '', this.phone = ''});
   final String name;
   final String relationship;
   final String phone;

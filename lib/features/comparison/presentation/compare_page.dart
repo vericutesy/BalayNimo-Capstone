@@ -39,7 +39,8 @@ class ComparePage extends ConsumerWidget {
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Text('Pick at least 2 listings to compare (up to 3).',
+                    child: Text(
+                        'Pick at least 2 listings to compare (up to 3).',
                         textAlign: TextAlign.center),
                   ),
                 )
@@ -60,7 +61,8 @@ class _Table extends ConsumerWidget {
     final maxArea =
         properties.map((p) => p.floorAreaSqm).reduce((a, b) => a > b ? a : b);
 
-    Widget cell(String text, {bool best = false, bool header = false}) => Container(
+    Widget cell(String text, {bool best = false, bool header = false}) =>
+        Container(
           width: 160,
           padding: const EdgeInsets.all(12),
           child: Text(
@@ -101,47 +103,57 @@ class _Table extends ConsumerWidget {
                   onTap: () => context.push('/property/${p.id}'),
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      AspectRatio(
-                        aspectRatio: 4 / 3,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: p.coverImageUrl == null
-                              ? const Icon(Icons.home_outlined)
-                              : Image.network(p.coverImageUrl!, fit: BoxFit.cover),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(p.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      TextButton(
-                        onPressed: () =>
-                            ref.read(compareProvider.notifier).remove(p.id),
-                        child: const Text('Remove'),
-                      ),
-                    ]),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AspectRatio(
+                            aspectRatio: 4 / 3,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: p.coverImageUrl == null
+                                  ? const Icon(Icons.home_outlined)
+                                  : Image.network(p.coverImageUrl!,
+                                      fit: BoxFit.cover),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(p.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          TextButton(
+                            onPressed: () =>
+                                ref.read(compareProvider.notifier).remove(p.id),
+                            child: const Text('Remove'),
+                          ),
+                        ]),
                   ),
                 ),
               ),
           ]),
           row('Rent / month', [
             for (final p in properties)
-              cell(Money.peso(p.priceCentavos), best: p.priceCentavos == minPrice),
+              cell(Money.peso(p.priceCentavos),
+                  best: p.priceCentavos == minPrice),
           ]),
-          row('Location', [for (final p in properties) cell(p.address.oneLine)]),
+          row('Location',
+              [for (final p in properties) cell(p.address.oneLine)]),
           row('Type', [for (final p in properties) cell(p.type.label)]),
           row('Bedrooms', [for (final p in properties) cell('${p.bedrooms}')]),
-          row('Bathrooms', [for (final p in properties) cell('${p.bathrooms}')]),
+          row('Bathrooms',
+              [for (final p in properties) cell('${p.bathrooms}')]),
           row('Floor area', [
             for (final p in properties)
               cell('${p.floorAreaSqm} sqm', best: p.floorAreaSqm == maxArea),
           ]),
-          row('Max occupants', [for (final p in properties) cell('${p.maxOccupants}')]),
-          row('Furnishing', [for (final p in properties) cell(p.furnishing.label)]),
+          row('Max occupants',
+              [for (final p in properties) cell('${p.maxOccupants}')]),
+          row('Furnishing',
+              [for (final p in properties) cell(p.furnishing.label)]),
           row('Pets', [for (final p in properties) cell(yn(p.petsAllowed))]),
-          row('Smoking', [for (final p in properties) cell(yn(p.smokingAllowed))]),
+          row('Smoking',
+              [for (final p in properties) cell(yn(p.smokingAllowed))]),
           row('Lease', [
             for (final p in properties)
               cell('${p.minLeaseMonths}–${p.maxLeaseMonths} months'),
@@ -152,13 +164,17 @@ class _Table extends ConsumerWidget {
           ]),
           row('Move-in cost', [
             for (final p in properties)
-              cell(Money.peso(p.priceCentavos * (p.depositMonths + p.advanceMonths))),
+              cell(Money.peso(
+                  p.priceCentavos * (p.depositMonths + p.advanceMonths))),
           ]),
-          row('Available', [for (final p in properties) cell(Dates.short(p.availableFrom))]),
+          row('Available',
+              [for (final p in properties) cell(Dates.short(p.availableFrom))]),
           row('Verified', [
-            for (final p in properties) cell(yn(p.isVerifiedListing), header: p.isVerifiedListing),
+            for (final p in properties)
+              cell(yn(p.isVerifiedListing), header: p.isVerifiedListing),
           ]),
-          row('360° tour', [for (final p in properties) cell(yn(p.hasPanorama))]),
+          row('360° tour',
+              [for (final p in properties) cell(yn(p.hasPanorama))]),
           row('Amenities', [
             for (final p in properties)
               cell(p.amenities.isEmpty ? '—' : p.amenities.join(', ')),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:balaynimo/features/property/data/property_repository_impl.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
@@ -23,11 +23,12 @@ final propertyProvider =
   return ref.watch(propertyRepositoryProvider).watchProperty(id);
 });
 
-final pendingListingsProvider = StreamProvider.autoDispose<List<Property>>((ref) {
+final pendingListingsProvider =
+    StreamProvider.autoDispose<List<Property>>((ref) {
   return ref.watch(propertyRepositoryProvider).watchPendingReview();
 });
 
-final activeListingsProvider = StreamProvider.autoDispose<List<Property>>((ref) {
+final activeListingsProvider =
+    StreamProvider.autoDispose<List<Property>>((ref) {
   return ref.watch(propertyRepositoryProvider).watchActiveListings();
 });
-

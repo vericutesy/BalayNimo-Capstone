@@ -1,4 +1,4 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 
@@ -41,4 +41,3 @@ abstract class PropertyRepository {
     String? reason,
   });
 }
-
