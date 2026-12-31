@@ -8,11 +8,11 @@ import 'package:balaynimo/features/property/data/property_mapper.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/domain/property_rules.dart';
 import 'package:balaynimo/features/property/domain/repositories/property_repository.dart';
+import 'package:balaynimo/core/media_storage.dart';
 
 class PropertyRepositoryImpl implements PropertyRepository {
-  PropertyRepositoryImpl(this._db, this._storage);
+  PropertyRepositoryImpl(this._db, FirebaseStorage _);
   final FirebaseFirestore _db;
-  final FirebaseStorage _storage;
 
   CollectionReference<Map<String, dynamic>> get _col =>
       _db.collection('properties');
@@ -26,24 +26,15 @@ class PropertyRepositoryImpl implements PropertyRepository {
     final stamp = DateTime.now().microsecondsSinceEpoch;
     for (var i = 0; i < files.length; i++) {
       final path = 'properties/$propertyId/images/${stamp}_$i.jpg';
-      final ref = _storage.ref(path);
-      await ref.putData(files[i], SettableMetadata(contentType: 'image/jpeg'));
-      out.add(PropertyImage(
-        path: path,
-        url: await ref.getDownloadURL(),
-        order: startOrder + i,
-      ));
+      final (full, url) = await MediaStorage.upload(path, files[i]);
+      out.add(PropertyImage(path: full, url: url, order: startOrder + i));
     }
     return out;
   }
 
   Future<void> _deleteFiles(Iterable<PropertyImage> images) async {
     for (final img in images) {
-      try {
-        await _storage.ref(img.path).delete();
-      } on FirebaseException catch (e) {
-        if (e.code != 'object-not-found') rethrow;
-      }
+      await MediaStorage.delete(img.path);
     }
   }
 

@@ -102,10 +102,10 @@ export async function recomputeForLandlord(landlordId: string): Promise<void> {
     .get();
 
   const groups = new Map<string, { propertyId: string; title: string; category: string; items: RequestLite[] }>();
-  for (const doc of snap.docs) {
+    for (const doc of snap.docs) {
     const d = doc.data();
     const key = `${d.propertyId}_${d.category}`;
-    const g = groups.get(key) ?? { propertyId: d.propertyId, title: d.propertyTitle ?? "", category: d.category, items: [] };
+    const g = groups.get(key) ?? { propertyId: d.propertyId, title: d.propertyTitle ?? "", category: d.category, items: [] as RequestLite[] };
     g.items.push(toLite(d));
     groups.set(key, g);
   }

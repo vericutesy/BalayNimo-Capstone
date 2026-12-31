@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
@@ -10,6 +9,7 @@ import 'package:balaynimo/features/leases/domain/lease.dart';
 import 'package:balaynimo/features/payments/data/payments_repository.dart';
 import 'package:balaynimo/features/payments/domain/payment.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Rent schedule, move-in payments and receipts for one lease.
 /// Tenants pay here (GCash / Maya through PayMongo checkout); landlords see
@@ -26,24 +26,37 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
   bool _busy = false;
 
   Future<void> _pay(PaymentType type, {String? period}) async {
-    Uri? uri;
-    final ok =
-        await runGuarded(context, (b) => setState(() => _busy = b), () async {
-      uri = await ref
-          .read(paymentsRepositoryProvider)
-          .startCheckout(leaseId: widget.leaseId, type: type, period: period);
-    });
-    if (!ok || uri == null || !mounted) return;
-    final launched =
-        await launchUrl(uri!, mode: LaunchMode.externalApplication);
-    if (!mounted) return;
-    showMessage(
-      context,
-      launched
-          ? 'Finish paying in GCash or Maya. This page updates by itself once it is confirmed.'
-          : 'Could not open the payment page.',
-      error: !launched,
+    final me = ref.read(currentUserProvider).valueOrNull;
+    if (me == null) return;
+    final method = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('DEMO payment: no real money'),
+        children: [
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 'gcash'),
+              child: const Text('Pay with GCash (demo)')),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 'maya'),
+              child: const Text('Pay with Maya (demo)')),
+        ],
+      ),
     );
+    if (method == null || !mounted) return;
+    final ok = await runGuarded(
+        context,
+        (b) => setState(() => _busy = b),
+        () => FirebaseFirestore.instance.collection('payment_requests').add({
+              'userId': me.uid,
+              'leaseId': widget.leaseId,
+              'type': type.key,
+              'period': period,
+              'method': method,
+              'createdAt': Timestamp.now(),
+            }));
+    if (ok && mounted) {
+      showMessage(context, 'Demo payment sent. It will show as paid shortly.');
+    }
   }
 
   @override
@@ -275,7 +288,7 @@ Future<void> showReceipt(BuildContext context, Payment p) {
               ]),
               const SizedBox(height: 8),
               Text(
-                  'Test-mode payment (PayMongo sandbox). Not an official BIR receipt.',
+                  'Demo payment. No real money was moved. Not an official receipt.',
                   style: theme.textTheme.bodySmall),
             ]),
       ),

@@ -6,11 +6,11 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:balaynimo/core/error/failure.dart';
 import 'package:balaynimo/features/panorama/domain/panorama.dart';
 import 'package:balaynimo/features/panorama/domain/panorama_repository.dart';
+import 'package:balaynimo/core/media_storage.dart';
 
 class PanoramaRepositoryImpl implements PanoramaRepository {
-  PanoramaRepositoryImpl(this._db, this._storage);
   final FirebaseFirestore _db;
-  final FirebaseStorage _storage;
+  PanoramaRepositoryImpl(this._db, FirebaseStorage _);
 
   DocumentReference<Map<String, dynamic>> _property(String id) =>
       _db.collection('properties').doc(id);
@@ -90,10 +90,7 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
       }
       final ref = _scenes(propertyId).doc();
       final path = 'properties/$propertyId/panoramas/${ref.id}.jpg';
-      final file = _storage.ref(path);
-      await file.putData(
-          jpegBytes, SettableMetadata(contentType: 'image/jpeg'));
-      final url = await file.getDownloadURL();
+      final (full, url) = await MediaStorage.upload(path, jpegBytes);
       final nextOrder = existing.docs
               .map((d) => (d.data()['order'] as num?)?.toInt() ?? 0)
               .fold<int>(-1, (a, b) => a > b ? a : b) +
@@ -101,7 +98,7 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
       await ref.set({
         'title': title.trim(),
         'roomType': roomType.trim(),
-        'imagePath': path,
+        'imagePath': full,
         'imageUrl': url,
         'order': nextOrder,
         'isDefault': existing.docs.isEmpty,
@@ -192,7 +189,7 @@ class PanoramaRepositoryImpl implements PanoramaRepository {
       }
       await batch.commit();
       try {
-        await _storage.ref(scene.imagePath).delete();
+        await MediaStorage.delete(scene.imagePath);
       } on FirebaseException catch (e) {
         if (e.code != 'object-not-found') rethrow;
       }

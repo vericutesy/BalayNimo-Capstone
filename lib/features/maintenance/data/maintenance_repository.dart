@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:balaynimo/core/error/failure.dart';
 import 'package:balaynimo/features/maintenance/domain/maintenance.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/core/media_storage.dart';
 
 abstract class MaintenanceRepository {
   Stream<List<MaintenanceRequest>> watchForTenant(String uid);
@@ -80,9 +81,8 @@ class MaintenanceMapper {
 }
 
 class MaintenanceRepositoryImpl implements MaintenanceRepository {
-  MaintenanceRepositoryImpl(this._db, this._storage);
   final FirebaseFirestore _db;
-  final FirebaseStorage _storage;
+  MaintenanceRepositoryImpl(this._db, FirebaseStorage _);
 
   CollectionReference<Map<String, dynamic>> get _col =>
       _db.collection('maintenance_requests');
@@ -132,13 +132,10 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     try {
       final ref = _col.doc();
       final photos = <MaintenancePhoto>[];
-      for (var i = 0; i < photoBytes.length; i++) {
-        final path = 'maintenance/${r.tenantId}/${ref.id}/$i.jpg';
-        final file = _storage.ref(path);
-        await file.putData(
-            photoBytes[i], SettableMetadata(contentType: 'image/jpeg'));
-        photos.add(
-            MaintenancePhoto(path: path, url: await file.getDownloadURL()));
+            for (var i = 0; i < photoBytes.length; i++) {
+        final path = 'maintenance/${ref.id}/$i.jpg';
+        final (full, url) = await MediaStorage.upload(path, photoBytes[i]);
+        photos.add(MaintenancePhoto(path: full, url: url));
       }
       await ref.set({
         'leaseId': r.leaseId,
