@@ -82,7 +82,7 @@ class AdminHomePage extends ConsumerWidget {
   final uid = ref.read(currentUserProvider).valueOrNull?.uid;
   if (i == 4 && uid != null) {
     ref.read(firestoreProvider).collection('users').doc(uid)
-        .update({'usersSeenAt': FieldValue.serverTimestamp()});
+        .update({'usersSeenAt': Timestamp.now()});
   }
 },
                     leading: Padding(
