@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/core/widgets/glass.dart';
@@ -15,6 +16,17 @@ import 'package:balaynimo/features/property/presentation/property_providers.dart
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+
+final _usersSeenProvider = StreamProvider.autoDispose<DateTime?>((ref) {
+  final uid = ref.watch(currentUserProvider).valueOrNull?.uid;
+  if (uid == null) return const Stream.empty();
+  return ref
+      .watch(firestoreProvider)
+      .collection('users')
+      .doc(uid)
+      .snapshots()
+      .map((d) => (d.data()?['usersSeenAt'] as Timestamp?)?.toDate());
+});
 
 class AdminHomePage extends ConsumerWidget {
   const AdminHomePage({super.key});
@@ -33,7 +45,8 @@ class AdminHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = MediaQuery.sizeOf(context).width > 900;
     final users = ref.watch(allUsersProvider).valueOrNull ?? [];
-    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final seen = ref.watch(_usersSeenProvider).valueOrNull ??
+    DateTime.now().subtract(const Duration(days: 7));
     final counts = [
       0, // Dashboard
       ref.watch(pendingVerificationsProvider).valueOrNull?.length ?? 0,
@@ -42,7 +55,7 @@ class AdminHomePage extends ConsumerWidget {
       users
           .where((u) =>
               u.role != UserRole.admin &&
-              (u.createdAt?.isAfter(weekAgo) ?? false))
+              (u.createdAt?.isAfter(seen) ?? false))
           .length, // new users this week
       (ref.watch(openReportsProvider).valueOrNull?.length ?? 0) +
           (ref.watch(openFlagsProvider).valueOrNull?.length ?? 0) +
@@ -64,7 +77,14 @@ class AdminHomePage extends ConsumerWidget {
                     backgroundColor: Colors.transparent,
                     extended: wide,
                     selectedIndex: tabs.index,
-                    onDestinationSelected: tabs.animateTo,
+                    onDestinationSelected: (i) {
+  tabs.animateTo(i);
+  final uid = ref.read(currentUserProvider).valueOrNull?.uid;
+  if (i == 4 && uid != null) {
+    ref.read(firestoreProvider).collection('users').doc(uid)
+        .update({'usersSeenAt': FieldValue.serverTimestamp()});
+  }
+},
                     leading: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(wide ? AppStrings.appName : 'BN',
@@ -481,7 +501,10 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                         child: Text(s.key,
                             style: Theme.of(context).textTheme.titleSmall),
                       ),
-                      ...s.value.map(tile),
+                      ...s.value.map((u) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: GlassCard(child: tile(u)),
+    )),
                     ],
                   ]),
           ),
