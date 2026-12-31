@@ -8,6 +8,7 @@ import 'package:balaynimo/core/utils/validators.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
+import 'package:balaynimo/core/widgets/consent.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -25,6 +26,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _confirm = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
+  bool _agreed = false;
 
   @override
   void dispose() {
@@ -86,7 +88,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
-                      labelText: AppStrings.phone, hintText: '09123456789'),
+                          labelText: AppStrings.phone, hintText: '09123456789'),
                       validator: phMobile,
                       inputFormatters: const [PhMobileFormatter()],
                     ),
@@ -114,8 +116,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       validator: Validators.matches(() => _password.text),
                     ),
                     const SizedBox(height: 24),
+                    ConsentBox(
+                      label:
+                          'I agree to the Terms and Conditions and Privacy Notice',
+                      value: _agreed,
+                      onChanged: (v) => setState(() => _agreed = v),
+                    ),
                     FilledButton(
-                      onPressed: _busy ? null : _submit,
+                      onPressed: _busy || !_agreed ? null : _submit,
                       child: _busy
                           ? const SizedBox(
                               height: 22,

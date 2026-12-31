@@ -72,6 +72,7 @@ class VerificationRepositoryImpl implements VerificationRepository {
           'sizeBytes': entry.value.length,
           'verification': {'status': 'pending'},
           'visibleTo': [uid],
+          'consentAt': FieldValue.serverTimestamp(),
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         });

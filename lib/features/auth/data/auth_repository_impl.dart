@@ -48,6 +48,7 @@ class AuthRepositoryImpl implements AuthRepository {
         'emergencyContact': const EmergencyContact().toMap(),
         'fcmTokens': <String>[],
         'settings': {'predictiveMaintenanceEnabled': false},
+        'termsAcceptedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

@@ -17,7 +17,7 @@ class FavoritesPage extends ConsumerWidget {
     final user = ref.watch(currentUserProvider).valueOrNull;
     return Scaffold(
       appBar: AppBar(
-    title: const Text('Saved homes'), actions: const [InboxActions()]),
+          title: const Text('Saved homes'), actions: const [InboxActions()]),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) =>

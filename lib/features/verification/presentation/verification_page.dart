@@ -11,6 +11,7 @@ import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/verification/data/verification_repository.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/core/widgets/consent.dart';
 
 String _label(KycDocType t) => switch (t) {
       KycDocType.governmentId => 'Government-issued ID (Front)',
@@ -30,6 +31,7 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
   final _picker = ImagePicker();
   final Map<KycDocType, Uint8List> _files = {};
   bool _busy = false;
+  bool _consent = false;
 
   String? _idType;
   final _info = <String, String>{};
@@ -129,13 +131,14 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-          _info.putIfAbsent(
+    _info.putIfAbsent(
         'mobile', () => user.phoneNumber.replaceFirst('+63', '0'));
     _info.putIfAbsent('email', () => user.email);
     final required = requiredDocsFor(user.role);
     final canEdit = user.verificationStatus == VerificationStatus.unverified ||
         user.verificationStatus == VerificationStatus.rejected;
-    final ready = _idType != null &&
+    final ready = _consent &&
+        _idType != null &&
         required.every(_files.containsKey) &&
         _fields(_idType).every((f) => (_info[f.key] ?? '').trim().isNotEmpty) &&
         phMobile(_info['mobile']) == null;
@@ -261,16 +264,14 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
                   canEdit && !_busy ? (v) => setState(() => _idType = v) : null,
             ),
             const SizedBox(height: 14),
-                        if (canEdit)
+            if (canEdit)
               for (final f in _fields(_idType)) ...[
                 TextFormField(
                   key: ValueKey(f.key),
                   initialValue: _info[f.key],
-                  keyboardType:
-                      f.key == 'mobile' ? TextInputType.phone : null,
-                  inputFormatters: f.key == 'mobile'
-                      ? const [PhMobileFormatter()]
-                      : null,
+                  keyboardType: f.key == 'mobile' ? TextInputType.phone : null,
+                  inputFormatters:
+                      f.key == 'mobile' ? const [PhMobileFormatter()] : null,
                   decoration: InputDecoration(labelText: f.value),
                   onChanged: (v) => setState(() => _info[f.key] = v),
                 ),
@@ -286,6 +287,12 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
               const SizedBox(height: 14),
             ],
             const SizedBox(height: 8),
+            ConsentBox(
+              label:
+                  'I consent to the collection and use of my ID and photos for verification',
+              value: _consent,
+              onChanged: (v) => setState(() => _consent = v),
+            ),
             if (canEdit && !ready)
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),

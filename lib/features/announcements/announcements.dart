@@ -2,29 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
-import 'package:balaynimo/shared/providers/firebase_providers.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:balaynimo/features/admin/data/admin_repository.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
-
-Future<void> composeEmail(BuildContext context,
-    {String to = '',
-    List<String> bcc = const [],
-    String subject = '',
-    String body = ''}) async {
-  final uri = Uri.https('mail.google.com', '/mail/', {
-    'view': 'cm',
-    'fs': '1',
-    if (to.isNotEmpty) 'to': to,
-    if (bcc.isNotEmpty) 'bcc': bcc.join(','),
-    if (subject.isNotEmpty) 'su': subject,
-    if (body.isNotEmpty) 'body': body,
-  });
-  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-  if (!ok && context.mounted) {
-    showMessage(context, 'Could not open Gmail.', error: true);
-  }
-}
+import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
 final announcementsProvider = StreamProvider.autoDispose((ref) => ref
     .watch(firestoreProvider)
@@ -77,7 +57,7 @@ class AnnouncementBanner extends ConsumerWidget {
   }
 }
 
-/// Admin page for posting and removing announcements.
+/// Admin page: notify users in the app, or post to the Explore banner.
 class AdminAnnouncementsTab extends ConsumerStatefulWidget {
   const AdminAnnouncementsTab({super.key});
 
@@ -88,6 +68,8 @@ class AdminAnnouncementsTab extends ConsumerStatefulWidget {
 class _AdminState extends ConsumerState<AdminAnnouncementsTab> {
   final _title = TextEditingController();
   final _message = TextEditingController();
+  String _audience = 'all';
+  final _selected = <String>{};
   bool _busy = false;
 
   @override
@@ -97,49 +79,111 @@ class _AdminState extends ConsumerState<AdminAnnouncementsTab> {
     super.dispose();
   }
 
-  Future<void> _post() async {
-    final title = _title.text.trim();
-    final message = _message.text.trim();
-    if (title.isEmpty || message.isEmpty) {
-      showMessage(context, 'Enter a title and a message.', error: true);
-      return;
+  bool _filled() {
+    if (_title.text.trim().isNotEmpty && _message.text.trim().isNotEmpty) {
+      return true;
     }
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b), () {
-      return ref.read(firestoreProvider).collection('announcements').add({
-        'title': title,
-        'message': message,
-        'createdAt': Timestamp.now(),
-      });
-    });
+    showMessage(context, 'Enter a title and a message.', error: true);
+    return false;
+  }
+
+  Future<void> _run(Future<void> Function() action, String done) async {
+    final ok =
+        await runGuarded(context, (b) => setState(() => _busy = b), action);
     if (ok && mounted) {
       _title.clear();
       _message.clear();
-      showMessage(context, 'Announcement posted.');
+      showMessage(context, done);
     }
   }
 
-  void _email(UserRole? role) {
-    final users = ref.read(allUsersProvider).valueOrNull ?? [];
-    final emails = [
-      for (final u in users)
-        if (u.role != UserRole.admin &&
-            (role == null || u.role == role) &&
-            u.email.isNotEmpty)
-          u.email
-    ];
-    if (emails.isEmpty) {
-      showMessage(context, 'No users to email.', error: true);
+  Future<void> _send() async {
+    if (!_filled()) return;
+    final users = (ref.read(allUsersProvider).valueOrNull ?? [])
+        .where((u) =>
+            u.role != UserRole.admin &&
+            switch (_audience) {
+              'tenant' => u.role == UserRole.tenant,
+              'landlord' => u.role == UserRole.landlord,
+              'choose' => _selected.contains(u.uid),
+              _ => true,
+            })
+        .toList();
+    if (users.isEmpty) {
+      showMessage(context, 'Choose who to notify.', error: true);
       return;
     }
-    composeEmail(context,
-        bcc: emails, subject: _title.text.trim(), body: _message.text.trim());
+    final db = ref.read(firestoreProvider);
+    final batch = db.batch();
+    for (final u in users) {
+      batch.set(db.collection('notifications').doc(), {
+        'userId': u.uid,
+        'type': 'announcement',
+        'title': _title.text.trim(),
+        'body': _message.text.trim(),
+        'data': <String, String>{},
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+    await _run(batch.commit, 'Sent to ${users.length} user(s).');
+  }
+
+  Future<void> _post() async {
+    if (!_filled()) return;
+    await _run(
+      () => ref.read(firestoreProvider).collection('announcements').add({
+        'title': _title.text.trim(),
+        'message': _message.text.trim(),
+        'createdAt': Timestamp.now(),
+      }),
+      'Posted to the banner.',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final docs = ref.watch(announcementsProvider);
+    final people = (ref.watch(allUsersProvider).valueOrNull ?? [])
+        .where((u) => u.role != UserRole.admin);
     return ListView(padding: const EdgeInsets.all(20), children: [
       Text('Announcements', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        initialValue: _audience,
+        decoration: const InputDecoration(labelText: 'Notify'),
+        items: const [
+          DropdownMenuItem(value: 'all', child: Text('All users')),
+          DropdownMenuItem(value: 'tenant', child: Text('Tenants')),
+          DropdownMenuItem(value: 'landlord', child: Text('Landlords')),
+          DropdownMenuItem(value: 'choose', child: Text('Choose people')),
+        ],
+        onChanged: (v) => setState(() => _audience = v ?? 'all'),
+      ),
+      if (_audience == 'choose') ...[
+        const SizedBox(height: 12),
+        Text('${_selected.length} selected'),
+        Card(
+          child: SizedBox(
+            height: 240,
+            child: ListView(children: [
+              for (final u in people)
+                CheckboxListTile(
+                  value: _selected.contains(u.uid),
+                  title: Text(u.displayName),
+                  subtitle: Text('${u.role.name} · ${u.email}'),
+                  onChanged: (checked) => setState(() {
+                    if (checked ?? false) {
+                      _selected.add(u.uid);
+                    } else {
+                      _selected.remove(u.uid);
+                    }
+                  }),
+                ),
+            ]),
+          ),
+        ),
+      ],
       const SizedBox(height: 12),
       TextField(
         controller: _title,
@@ -153,19 +197,13 @@ class _AdminState extends ConsumerState<AdminAnnouncementsTab> {
         decoration: const InputDecoration(labelText: 'Message'),
       ),
       const SizedBox(height: 8),
-      FilledButton(onPressed: _busy ? null : _post, child: const Text('Post')),
-      Wrap(spacing: 8, children: [
-        TextButton.icon(
-            onPressed: () => _email(null),
-            icon: const Icon(Icons.email_outlined),
-            label: const Text('Email all')),
-        TextButton(
-            onPressed: () => _email(UserRole.tenant),
-            child: const Text('Email tenants')),
-        TextButton(
-            onPressed: () => _email(UserRole.landlord),
-            child: const Text('Email landlords')),
-      ]),
+      FilledButton(
+          onPressed: _busy ? null : _send,
+          child: const Text('Send notification')),
+      const SizedBox(height: 8),
+      OutlinedButton(
+          onPressed: _busy ? null : _post,
+          child: const Text('Post to Explore banner')),
       const SizedBox(height: 16),
       if (docs.hasError) Text('Error: ${docs.error}'),
       for (final d in docs.valueOrNull ?? [])
