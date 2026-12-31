@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/core/l10n/app_strings.dart';
+import 'package:balaynimo/core/widgets/glass.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
 import 'package:balaynimo/features/home/presentation/tenant_shell.dart';
@@ -59,7 +60,7 @@ class AccountScaffold extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
+            body: GlassBackground(child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text('Hello, ${user.displayName}',
@@ -68,8 +69,16 @@ class AccountScaffold extends ConsumerWidget {
                   .headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
+                    GlassCard(
+            child: ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: const Text(AppStrings.editProfile),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/profile/edit'),
+            ),
+          ),
           if (!isLandlord)
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.apartment),
                 title: const Text('Become a Landlord'),
@@ -79,7 +88,7 @@ class AccountScaffold extends ConsumerWidget {
               ),
             ),
           if (!user.isVerified)
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.shield_outlined),
                 title: const Text(AppStrings.verification),
@@ -89,7 +98,7 @@ class AccountScaffold extends ConsumerWidget {
               ),
             ),
           if (isLandlord)
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.apartment),
                 title: const Text(AppStrings.myListings),
@@ -100,7 +109,7 @@ class AccountScaffold extends ConsumerWidget {
                 onTap: () => context.push('/listings'),
               ),
             ),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.assignment_outlined),
               title: Text(
@@ -109,7 +118,7 @@ class AccountScaffold extends ConsumerWidget {
               onTap: () => context.push('/applications'),
             ),
           ),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.description_outlined),
               title: Text(isLandlord ? 'Leases' : 'My lease'),
@@ -118,7 +127,7 @@ class AccountScaffold extends ConsumerWidget {
             ),
           ),
           if (isLandlord)
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.insights_outlined),
                 title: const Text('Analytics'),
@@ -129,7 +138,7 @@ class AccountScaffold extends ConsumerWidget {
               ),
             ),
           if (isLandlord) const _InsightsTile(),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.star_outline),
               title: const Text('My reputation'),
@@ -138,7 +147,7 @@ class AccountScaffold extends ConsumerWidget {
               onTap: () => context.push('/reputation'),
             ),
           ),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.build_outlined),
               title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance'),
@@ -146,7 +155,7 @@ class AccountScaffold extends ConsumerWidget {
               onTap: () => context.push('/maintenance'),
             ),
           ),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.receipt_long_outlined),
               title: Text(isLandlord ? 'Payments received' : 'Payment history'),
@@ -155,7 +164,7 @@ class AccountScaffold extends ConsumerWidget {
             ),
           ),
           if (!isLandlord)
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.tune),
                 title: const Text('My preferences'),
@@ -166,16 +175,8 @@ class AccountScaffold extends ConsumerWidget {
                 onTap: () => context.push('/preferences'),
               ),
             ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: const Text(AppStrings.editProfile),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/profile/edit'),
-            ),
-          ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -191,7 +192,7 @@ class _InsightsTile extends ConsumerWidget {
             false;
     final alerts = enabled ? ref.watch(myAlertsProvider).valueOrNull : null;
     final active = alerts == null ? 0 : AlertRules.activeCount(alerts);
-    return Card(
+    return GlassCard(
       child: ListTile(
         leading: Badge(
           isLabelVisible: active > 0,

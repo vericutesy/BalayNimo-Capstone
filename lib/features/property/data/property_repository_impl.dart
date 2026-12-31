@@ -182,6 +182,19 @@ class PropertyRepositoryImpl implements PropertyRepository {
         'target': 'properties/$propertyId',
         'at': FieldValue.serverTimestamp(),
       });
+      final listing = await _col.doc(propertyId).get();
+      final landlordId = listing.data()?['landlordId'] as String?;
+      if (landlordId != null) {
+        batch.set(_db.collection('notifications').doc(), {
+          'userId': landlordId,
+          'type': 'listing',
+          'title': approve ? 'Listing approved' : 'Listing rejected',
+          'body': approve ? 'Your listing is now live.' : 'Reason: $reason',
+          'data': {'route': '/listings'},
+          'read': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
       await batch.commit();
     } catch (e) {
       throw Failure.from(e);

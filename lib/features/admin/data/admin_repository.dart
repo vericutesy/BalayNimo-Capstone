@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:balaynimo/core/error/failure.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
@@ -101,6 +101,7 @@ class AdminRepositoryImpl implements AdminRepository {
         });
       }
       batch.update(_db.collection('users').doc(uid), {
+        'verificationReviewedAt': FieldValue.serverTimestamp(),
         'verificationStatus': (approve
                 ? VerificationStatus.verified
                 : VerificationStatus.rejected)
@@ -113,7 +114,19 @@ class AdminRepositoryImpl implements AdminRepository {
         'actorId': adminUid,
         'action': approve ? 'verification_approved' : 'verification_rejected',
         'target': 'users/$uid',
+        if (!approve) 'reason': reason,
         'at': FieldValue.serverTimestamp(),
+      });
+            batch.set(_db.collection('notifications').doc(), {
+        'userId': uid,
+        'type': 'verification',
+        'title': approve ? 'Verification approved' : 'Verification rejected',
+        'body': approve
+            ? 'Your identity has been verified.'
+            : 'Reason: $reason. You may submit again.',
+        'data': {'route': '/verification'},
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
       });
       await batch.commit();
     } catch (e) {
@@ -124,10 +137,27 @@ class AdminRepositoryImpl implements AdminRepository {
   @override
   Future<void> setAccountStatus(String uid, AccountStatus status) async {
     try {
-      await _db.collection('users').doc(uid).update({
+            final batch = _db.batch();
+      batch.update(_db.collection('users').doc(uid), {
         'accountStatus': status.name,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      batch.set(_db.collection('audit_logs').doc(), {
+        'actorId': FirebaseAuth.instance.currentUser?.uid,
+        'action': 'account_${status.name}',
+        'target': 'users/$uid',
+        'at': FieldValue.serverTimestamp(),
+      });
+      batch.set(_db.collection('notifications').doc(), {
+        'userId': uid,
+        'type': 'account',
+        'title': 'Account update',
+        'body': 'Your account is now ${status.name}.',
+        'data': <String, String>{},
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
     } catch (e) {
       throw Failure.from(e);
     }

@@ -76,6 +76,7 @@ Future<bool> confirmLogout(BuildContext context) async {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel')),
         FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Log out')),
       ],

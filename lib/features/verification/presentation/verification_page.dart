@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:balaynimo/core/l10n/app_strings.dart';
+import 'package:balaynimo/core/utils/ph_phone.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/verification/data/verification_repository.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
@@ -34,10 +35,12 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
   final _info = <String, String>{};
   static const _infoLabels = {
     'name': 'Full name (as on ID)',
+    'mobile': 'Mobile number',
+    'email': 'Email',
     'idNumber': 'ID number',
     'birthdate': 'Birthdate (MM/DD/YYYY)',
     'address': 'Address on ID',
-    'expiry': 'Expiry date (optional)',
+    'expiry': 'Expiry date (MM/DD/YYYY)',
   };
   static const _idTypes = [
     'Philippine National ID (PhilSys)',
@@ -48,6 +51,17 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     "Voter's ID",
     'Postal ID',
   ];
+
+  static const _idsWithExpiry = [
+    'Passport',
+    "Driver's License",
+    'PRC ID',
+    'Postal ID',
+  ];
+
+  List<MapEntry<String, String>> _fields(String? idType) => _infoLabels.entries
+      .where((f) => f.key != 'expiry' || _idsWithExpiry.contains(idType))
+      .toList();
 
   Future<void> _pick(KycDocType type, ImageSource source) async {
     final x = await _picker.pickImage(
@@ -97,7 +111,9 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
       return ref.read(verificationRepositoryProvider).submit(
             uid: user.uid,
             idType: _idType!,
-            idInfo: Map.of(_info),
+            idInfo: {
+              for (final f in _fields(_idType)) f.key: _info[f.key]!.trim()
+            },
             files: Map.of(_files),
           );
     });
@@ -113,13 +129,16 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+          _info.putIfAbsent(
+        'mobile', () => user.phoneNumber.replaceFirst('+63', '0'));
+    _info.putIfAbsent('email', () => user.email);
     final required = requiredDocsFor(user.role);
     final canEdit = user.verificationStatus == VerificationStatus.unverified ||
         user.verificationStatus == VerificationStatus.rejected;
     final ready = _idType != null &&
         required.every(_files.containsKey) &&
-        _infoLabels.keys
-            .every((k) => k == 'expiry' || (_info[k] ?? '').trim().isNotEmpty);
+        _fields(_idType).every((f) => (_info[f.key] ?? '').trim().isNotEmpty) &&
+        phMobile(_info['mobile']) == null;
 
     if (!canEdit) {
       final pending = user.verificationStatus == VerificationStatus.pending;
@@ -143,14 +162,26 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
                   .collection('documents')
                   .doc('${user.uid}_government_id')
                   .get(),
-              builder: (_, snap) => ListTile(
-                leading: const Icon(Icons.badge_outlined),
-                title: const Text('Type of valid ID'),
-                subtitle: Text(!snap.hasData
-                    ? '...'
-                    : (snap.data?.data()?['idType'] as String?) ??
-                        'Not specified'),
-              ),
+              builder: (_, snap) {
+                final data = snap.data?.data();
+                final info = data?['idInfo'] as Map<String, dynamic>?;
+                return Card(
+                  child: Column(children: [
+                    ListTile(
+                      dense: true,
+                      title: const Text('Type of valid ID'),
+                      subtitle:
+                          Text(data?['idType'] as String? ?? 'Not specified'),
+                    ),
+                    for (final f in _fields(data?['idType'] as String?))
+                      ListTile(
+                        dense: true,
+                        title: Text(f.value),
+                        subtitle: Text(info?[f.key] as String? ?? '-'),
+                      ),
+                  ]),
+                );
+              },
             ),
             for (final type in required) ...[
               const SizedBox(height: 14),
@@ -230,9 +261,16 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
                   canEdit && !_busy ? (v) => setState(() => _idType = v) : null,
             ),
             const SizedBox(height: 14),
-            if (canEdit)
-              for (final f in _infoLabels.entries) ...[
+                        if (canEdit)
+              for (final f in _fields(_idType)) ...[
                 TextFormField(
+                  key: ValueKey(f.key),
+                  initialValue: _info[f.key],
+                  keyboardType:
+                      f.key == 'mobile' ? TextInputType.phone : null,
+                  inputFormatters: f.key == 'mobile'
+                      ? const [PhMobileFormatter()]
+                      : null,
                   decoration: InputDecoration(labelText: f.value),
                   onChanged: (v) => setState(() => _info[f.key] = v),
                 ),

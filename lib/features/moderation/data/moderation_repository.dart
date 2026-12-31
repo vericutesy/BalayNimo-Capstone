@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:balaynimo/core/error/failure.dart';
 import 'package:balaynimo/features/moderation/domain/moderation.dart';
 import 'package:balaynimo/features/payments/data/payments_repository.dart';
@@ -158,6 +158,15 @@ class ModerationRepositoryImpl implements ModerationRepository {
             dismiss ? 'report_dismissed' : 'report_resolved',
             'reports/${r.id}'),
       );
+      batch.set(_db.collection('notifications').doc(), {
+        'userId': r.reporterId,
+        'type': 'report',
+        'title': dismiss ? 'Report dismissed' : 'Report resolved',
+        'body': 'Your report about "${r.targetTitle}" has been reviewed.',
+        'data': <String, String>{},
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
       await batch.commit();
     } catch (e) {
       throw Failure.from(e);
@@ -281,8 +290,9 @@ class ModerationRepositoryImpl implements ModerationRepository {
         openAppeals: results[9]! as int,
         paidLast30DaysCentavos: (sumSnap.getSum('amountCentavos') ?? 0).round(),
       );
-    } catch (e) {
-      throw Failure.from(e);
+        } catch (e) {
+      debugPrint('STATS ERROR: $e');
+      rethrow;
     }
   }
 }

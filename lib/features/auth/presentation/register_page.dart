@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/core/l10n/app_strings.dart';
+import 'package:balaynimo/core/utils/ph_phone.dart';
 import 'package:balaynimo/core/utils/validators.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
@@ -19,7 +20,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
-  final _phone = TextEditingController();
+  final _phone = TextEditingController(text: '09');
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _busy = false;
@@ -85,8 +86,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
-                          labelText: AppStrings.phone, hintText: '09171234567'),
-                      validator: Validators.phPhone,
+                      labelText: AppStrings.phone, hintText: '09123456789'),
+                      validator: phMobile,
+                      inputFormatters: const [PhMobileFormatter()],
                     ),
                     const SizedBox(height: 14),
                     TextFormField(

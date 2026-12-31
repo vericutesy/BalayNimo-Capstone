@@ -69,6 +69,8 @@ class AppUser {
     this.trustBreakdown = const {},
     this.predictiveMaintenance = false,
     this.createdAt,
+    this.verificationReviewedAt,
+    this.photoUrl,
   });
 
   final String uid;
@@ -82,6 +84,8 @@ class AppUser {
   final String city;
   final String barangay;
   final EmergencyContact emergencyContact;
+  final DateTime? verificationReviewedAt; // sa fields
+  final String? photoUrl;
 
   /// Tenant search preferences used by the matching engine.
   final TenantPreferences tenantPreferences;
@@ -125,6 +129,9 @@ class AppUser {
       predictiveMaintenance:
           (d['settings'] as Map?)?['predictiveMaintenance'] == true,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+      verificationReviewedAt:
+          (d['verificationReviewedAt'] as Timestamp?)?.toDate(),
+      photoUrl: d['photoUrl'] as String?,
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/features/admin/presentation/admin_charts.dart';
 import 'package:balaynimo/features/moderation/data/moderation_repository.dart';
 import 'package:balaynimo/features/moderation/domain/moderation.dart';
 import 'package:balaynimo/features/payments/domain/payment.dart';
@@ -23,10 +24,10 @@ class AdminOverviewTab extends ConsumerWidget {
       onRefresh: () async => ref.refresh(systemStatsProvider.future),
       child: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => ListView(children: const [
+        error: (e, _) => ListView(children: [
           Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Could not load the overview. Pull down to retry.')),
+              padding: const EdgeInsets.all(24),
+              child: SelectableText('Overview error: $e')),
         ]),
         data: (s) {
           final theme = Theme.of(context);
@@ -55,6 +56,8 @@ class AdminOverviewTab extends ConsumerWidget {
               _Stat('Active listings', '${s.activeListings}'),
               _Stat('Active leases', '${s.activeLeases}'),
               _Stat('Paid, last 30 days', Money.peso(s.paidLast30DaysCentavos)),
+              const SizedBox(height: 12),
+              AdminCharts(s),
             ]),
             const SizedBox(height: 12),
             Text('Counts are read live from Firestore. Pull down to refresh.',
@@ -75,19 +78,35 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final (icon, color) = switch (title) {
+      'Users' => (Icons.people_outline, const Color(0xFF4F6BED)),
+      'Suspended' => (Icons.block, const Color(0xFFE75AAE)),
+      'Active listings' => (Icons.home_work_outlined, const Color(0xFF3AA6F2)),
+      'Active leases' => (Icons.description_outlined, const Color(0xFF8B6CEF)),
+      _ => (Icons.payments_outlined, const Color(0xFF2FB47C)),
+    };
+    final width = MediaQuery.sizeOf(context).width;
     return SizedBox(
-      width: (MediaQuery.of(context).size.width - 42) / 2,
+      width: width > 900 ? 220 : 160,
+      height: 170,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 4),
+            CircleAvatar(
+                backgroundColor: color.withValues(alpha: 0.15),
+                child: Icon(icon, color: color)),
+            const SizedBox(height: 10),
+            Text(title, style: theme.textTheme.bodyMedium),
             Text(value,
-                style: theme.textTheme.titleLarge
+                style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800)),
-            if (note != null) Text(note!, style: theme.textTheme.bodySmall),
+            if (note != null)
+              Text(note!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall),
           ]),
         ),
       ),

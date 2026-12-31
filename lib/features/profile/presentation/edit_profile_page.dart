@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/core/l10n/app_strings.dart';
@@ -8,6 +9,9 @@ import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/profile/profile_repository.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show Supabase, FileOptions;
 
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
@@ -35,15 +39,22 @@ class _ProfileForm extends ConsumerStatefulWidget {
 class _ProfileFormState extends ConsumerState<_ProfileForm> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.user.displayName);
-  late final _phone = TextEditingController(text: widget.user.phoneNumber);
   late final _city = TextEditingController(text: widget.user.city);
   late final _barangay = TextEditingController(text: widget.user.barangay);
   late final _ecName =
       TextEditingController(text: widget.user.emergencyContact.name);
   late final _ecRel =
       TextEditingController(text: widget.user.emergencyContact.relationship);
+  late final _phone =
+      TextEditingController(text: _local(widget.user.phoneNumber));
   late final _ecPhone =
-      TextEditingController(text: widget.user.emergencyContact.phone);
+      TextEditingController(text: _local(widget.user.emergencyContact.phone));
+
+  String _local(String p) => p.replaceFirst('+63', '0');
+
+  String? _phone09(String? v) => RegExp(r'^09\d{9}$').hasMatch(v ?? '')
+      ? null
+      : 'Enter 11 digits starting with 09';
   bool _busy = false;
 
   @override
@@ -63,7 +74,45 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   }
 
   String? _optionalPhone(String? v) =>
-      (v == null || v.trim().isEmpty) ? null : Validators.phPhone(v);
+      (v == null || v.isEmpty) ? null : _phone09(v);
+
+  Future<void> _changePhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+          ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+        ]),
+      ),
+    );
+    if (source == null) return;
+    final x = await ImagePicker()
+        .pickImage(source: source, maxWidth: 600, imageQuality: 80);
+    if (x == null) return;
+    final bytes = await x.readAsBytes();
+    if (!mounted) return;
+    await runGuarded(context, (b) => setState(() => _busy = b), () async {
+      final path = '${widget.user.uid}/avatar.jpg';
+      final bucket = Supabase.instance.client.storage.from('avatars');
+      await bucket.uploadBinary(path, bytes,
+          fileOptions:
+              const FileOptions(contentType: 'image/jpeg', upsert: true));
+      final url = '${bucket.getPublicUrl(path)}'
+          '?v=${DateTime.now().millisecondsSinceEpoch}';
+      await ref
+          .read(firestoreProvider)
+          .collection('users')
+          .doc(widget.user.uid)
+          .update({'photoUrl': url});
+    });
+  }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
@@ -97,6 +146,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Center(
+            child: CircleAvatar(
+              radius: 48,
+              foregroundImage: widget.user.photoUrl == null
+                  ? null
+                  : NetworkImage(widget.user.photoUrl!),
+              child: const Icon(Icons.person, size: 48),
+            ),
+          ),
+          TextButton(
+            onPressed: _busy ? null : _changePhoto,
+            child: const Text('Change photo'),
+          ),
           TextFormField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
@@ -107,8 +169,12 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
             decoration: const InputDecoration(labelText: AppStrings.phone),
-            validator: Validators.phPhone,
+            validator: _phone09,
           ),
           const SizedBox(height: 14),
           TextFormField(
@@ -138,6 +204,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           TextFormField(
             controller: _ecPhone,
             keyboardType: TextInputType.phone,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
             decoration: const InputDecoration(labelText: AppStrings.phone),
             validator: _optionalPhone,
           ),

@@ -79,14 +79,59 @@ class NotificationsPage extends ConsumerWidget {
                   trailing: n.read ? null : const CircleAvatar(radius: 5),
                   onTap: () {
                     if (!n.read) repo.markRead(n.id);
-                    final r = n.route;
-                    if (r != null) context.push(r);
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => _NotificationDetails(n)));
                   },
                 ),
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class _NotificationDetails extends StatelessWidget {
+  const _NotificationDetails(this.n);
+  final AppNotification n;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final route = n.route;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notification')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(notificationIcon(n.type), size: 36),
+                    const SizedBox(height: 12),
+                    Text(n.title, style: theme.titleLarge),
+                    const SizedBox(height: 4),
+                    Text('From: BalayNimo', style: theme.bodySmall),
+                    if (n.createdAt != null)
+                      Text(DateFormat.yMMMMd().add_jm().format(n.createdAt!),
+                          style: theme.bodySmall),
+                    const Divider(height: 28),
+                    Text(n.body, style: theme.bodyLarge),
+                  ]),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (route != null)
+            FilledButton(
+              onPressed: () => context.push(route),
+              child: Text(
+                  n.title == 'Verification rejected' ? 'Submit again' : 'Open'),
+            ),
+        ],
       ),
     );
   }

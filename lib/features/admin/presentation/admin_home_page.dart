@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:intl/intl.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/core/widgets/glass.dart';
 import 'package:balaynimo/features/admin/data/admin_repository.dart';
+import 'package:balaynimo/features/admin/presentation/landlord_applications_tab.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
+import 'package:balaynimo/features/moderation/data/moderation_repository.dart';
 import 'package:balaynimo/features/moderation/presentation/admin_tabs.dart';
+import 'package:balaynimo/features/admin/presentation/user_history_page.dart';
 import 'package:balaynimo/features/property/presentation/property_details_page.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
@@ -15,44 +19,98 @@ import 'package:balaynimo/shared/providers/firebase_providers.dart';
 class AdminHomePage extends ConsumerWidget {
   const AdminHomePage({super.key});
 
+  static const _menu = [
+    (Icons.dashboard_outlined, 'Dashboard'),
+    (Icons.verified_user_outlined, 'Verification'),
+    (Icons.real_estate_agent_outlined, 'Landlords'),
+    (Icons.home_work_outlined, 'Listings'),
+    (Icons.people_outline, 'Users'),
+    (Icons.shield_outlined, 'Moderation'),
+    (Icons.receipt_long_outlined, 'Payments'),
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final wide = MediaQuery.sizeOf(context).width > 900;
+    final users = ref.watch(allUsersProvider).valueOrNull ?? [];
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final counts = [
+      0, // Dashboard
+      ref.watch(pendingVerificationsProvider).valueOrNull?.length ?? 0,
+      ref.watch(landlordApplicationsProvider).valueOrNull?.length ?? 0,
+      ref.watch(pendingListingsProvider).valueOrNull?.length ?? 0,
+      users
+          .where((u) =>
+              u.role != UserRole.admin &&
+              (u.createdAt?.isAfter(weekAgo) ?? false))
+          .length, // new users this week
+      (ref.watch(openReportsProvider).valueOrNull?.length ?? 0) +
+          (ref.watch(openFlagsProvider).valueOrNull?.length ?? 0) +
+          (ref.watch(openAppealsProvider).valueOrNull?.length ?? 0),
+      0, // Payments
+    ];
     return DefaultTabController(
-      length: 6,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('${AppStrings.appName} · ${AppStrings.admin}'),
-          actions: [
-            IconButton(
-              tooltip: AppStrings.logout,
-              icon: const Icon(Icons.logout),
-              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+      length: 7,
+      child: Builder(builder: (context) {
+        final tabs = DefaultTabController.of(context);
+        return Scaffold(
+          body: Row(children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: GlassCard(
+                child: AnimatedBuilder(
+                  animation: tabs,
+                  builder: (_, __) => NavigationRail(
+                    backgroundColor: Colors.transparent,
+                    extended: wide,
+                    selectedIndex: tabs.index,
+                    onDestinationSelected: tabs.animateTo,
+                    leading: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(wide ? AppStrings.appName : 'BN',
+                          style: Theme.of(context).textTheme.titleLarge),
+                    ),
+                    trailing: TextButton.icon(
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Log out'),
+                      onPressed: () async {
+                        if (await confirmLogout(context)) {
+                          ref.read(authRepositoryProvider).signOut();
+                        }
+                      },
+                    ),
+                    destinations: [
+                      for (var i = 0; i < _menu.length; i++)
+                        NavigationRailDestination(
+                          icon: Badge(
+                            isLabelVisible: counts[i] > 0,
+                            label: Text('${counts[i]}'),
+                            child: Icon(_menu[i].$1),
+                          ),
+                          label: Text(_menu[i].$2),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ],
-          bottom: const TabBar(isScrollable: true, tabs: [
-            Tab(icon: Icon(Icons.dashboard_outlined), text: 'Overview'),
-            Tab(
-                icon: Icon(Icons.verified_user_outlined),
-                text: AppStrings.userVerification),
-            Tab(
-                icon: Icon(Icons.home_work_outlined),
-                text: AppStrings.listingsReview),
-            Tab(
-                icon: Icon(Icons.people_outline),
-                text: AppStrings.userManagement),
-            Tab(icon: Icon(Icons.shield_outlined), text: 'Moderation'),
-            Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Payments'),
+            const Expanded(
+              child: TabBarView(
+                physics: NeverScrollableScrollPhysics(),
+                children: [
+                  AdminOverviewTab(),
+                  _PendingTab(),
+                  LandlordApplicationsTab(),
+                  _ListingsTab(),
+                  _UsersTab(),
+                  AdminModerationTab(),
+                  AdminPaymentsTab(),
+                ],
+              ),
+            ),
           ]),
-        ),
-        body: const TabBarView(children: [
-          AdminOverviewTab(),
-          _PendingTab(),
-          _ListingsTab(),
-          _UsersTab(),
-          AdminModerationTab(),
-          AdminPaymentsTab(),
-        ]),
-      ),
+        );
+      }),
     );
   }
 }
@@ -62,29 +120,25 @@ class _PendingTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(pendingVerificationsProvider);
-    return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => const Center(child: Text(AppStrings.genericError)),
-      data: (users) => users.isEmpty
-          ? const Center(child: Text(AppStrings.nothingHere))
-          : ListView.separated(
-              itemCount: users.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, i) {
-                final u = users[i];
-                return ListTile(
-                  leading: CircleAvatar(child: Text(_initial(u))),
-                  title: Text(u.displayName),
-                  subtitle: Text('${u.role.name} · ${u.email}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => _ReviewPage(user: u))),
-                );
-              },
-            ),
-    );
+    return ref.watch(pendingVerificationsProvider).when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: SelectableText('$e')),
+          data: (users) => users.isEmpty
+              ? const Center(child: Text('Nothing here yet.'))
+              : ListView(padding: const EdgeInsets.all(20), children: [
+                  for (final u in users)
+                    Card(
+                      child: ListTile(
+                        title: Text(u.displayName),
+                        subtitle: Text('${u.role.name} · ${u.email}'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => _ReviewPage(user: u))),
+                      ),
+                    ),
+                ]),
+        );
   }
 }
 
@@ -125,24 +179,61 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
   }
 
   Future<String?> _askReason() {
-    final c = TextEditingController();
+    const reasons = [
+      'Unclear or blurry images',
+      'Expired ID',
+      'Missing information',
+      'Information does not match the ID',
+      'Selfie does not match the ID',
+      'Other',
+    ];
+    String? picked;
+    var typed = '';
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(AppStrings.rejectReason),
-        content: TextField(controller: c, maxLines: 3, autofocus: true),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text(AppStrings.cancel)),
-          FilledButton(
-            onPressed: () {
-              if (c.text.trim().isNotEmpty) Navigator.pop(ctx, c.text.trim());
-            },
-            child: const Text(AppStrings.reject),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) {
+        final reason = picked == 'Other' ? typed.trim() : picked ?? '';
+        return AlertDialog(
+          title: const Text(AppStrings.rejectReason),
+          content: SizedBox(
+            width: 400,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                initialValue: picked,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Select a reason'),
+                items: [
+                  for (final r in reasons)
+                    DropdownMenuItem(value: r, child: Text(r)),
+                ],
+                onChanged: (v) => setDialog(() => picked = v),
+              ),
+              if (picked == 'Other') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  maxLines: 3,
+                  autofocus: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Type the reason'),
+                  onChanged: (v) => setDialog(() => typed = v),
+                ),
+              ],
+            ]),
           ),
-        ],
-      ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text(AppStrings.cancel)),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size(110, 44)), // ← add this
+              onPressed:
+                  reason.isEmpty ? null : () => Navigator.pop(ctx, reason),
+              child: const Text(AppStrings.reject),
+            ),
+          ],
+        );
+      }),
     );
   }
 
@@ -173,6 +264,8 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
                         title: Text(d.idType ?? 'ID'),
                         subtitle: SelectableText(
                           'Name: ${d.idInfo!['name'] ?? '-'}\n'
+                          'Mobile: ${d.idInfo!['mobile'] ?? '-'}\n'
+                          'Email: ${d.idInfo!['email'] ?? '-'}\n'
                           'ID number: ${d.idInfo!['idNumber'] ?? '-'}\n'
                           'Birthdate: ${d.idInfo!['birthdate'] ?? '-'}\n'
                           'Address: ${d.idInfo!['address'] ?? '-'}\n'
@@ -251,29 +344,69 @@ class _ReviewPageState extends ConsumerState<_ReviewPage> {
   }
 }
 
-class _UsersTab extends ConsumerWidget {
+class _UsersTab extends ConsumerStatefulWidget {
   const _UsersTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_UsersTab> createState() => _UsersTabState();
+}
+
+class _UsersTabState extends ConsumerState<_UsersTab> {
+  String _filter = 'All';
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(allUsersProvider);
     final me = ref.watch(currentUserProvider).valueOrNull;
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => const Center(child: Text(AppStrings.genericError)),
-      data: (users) => ListView.separated(
-        itemCount: users.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, i) {
-          final u = users[i];
-          final isMe = u.uid == me?.uid;
+      data: (all) {
+        List<AppUser> pick(Set<VerificationStatus> s, {bool reviewed = false}) {
+          DateTime date(AppUser u) =>
+              (reviewed ? u.verificationReviewedAt : u.createdAt) ??
+              DateTime(0);
+          return all
+              .where((u) =>
+                  u.role != UserRole.admin &&
+                  s.contains(u.verificationStatus) &&
+                  '${u.displayName} ${u.email}'
+                      .toLowerCase()
+                      .contains(_query.toLowerCase()))
+              .toList()
+            ..sort((a, b) => date(b).compareTo(date(a)));
+        }
+
+        Widget tile(AppUser u) {
+          final reviewedAt = u.verificationReviewedAt;
+          final joined = u.createdAt;
+          final isNew = u.verificationStatus == VerificationStatus.unverified &&
+              joined != null &&
+              DateTime.now().difference(joined).inDays < 7;
           return ListTile(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (ctx) => UserHistoryPage(
+                      user: u,
+                      onReview:
+                          u.verificationStatus == VerificationStatus.pending
+                              ? () => Navigator.of(ctx).pushReplacement(
+                                  MaterialPageRoute<void>(
+                                      builder: (_) => _ReviewPage(user: u)))
+                              : null,
+                    ))),
             leading: CircleAvatar(child: Text(_initial(u))),
-            title: Text(u.displayName),
-            subtitle: Text('${u.role.name} · ${u.email}'),
+            title: Text(isNew ? '${u.displayName}  • NEW' : u.displayName),
+            subtitle: Text([
+              '${u.role.name} · ${u.email}',
+              if (u.verificationStatus == VerificationStatus.rejected)
+                'Reason: ${u.verificationRejectReason ?? '-'}',
+              if (reviewedAt != null)
+                'Reviewed: ${DateFormat.MMMd().add_jm().format(reviewedAt)}',
+            ].join('\n')),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              VerificationChip(u.verificationStatus),
-              if (!isMe && u.role != UserRole.admin)
+              IgnorePointer(child: VerificationChip(u.verificationStatus)),
+              if (u.uid != me?.uid)
                 PopupMenuButton<AccountStatus>(
                   onSelected: (s) => runGuarded(context, (_) {}, () {
                     return ref
@@ -293,8 +426,67 @@ class _UsersTab extends ConsumerWidget {
                 ),
             ]),
           );
-        },
-      ),
+        }
+
+        final sections = <String, List<AppUser>>{
+          if (_filter == 'All' || _filter == 'Pending')
+            'PENDING': pick({VerificationStatus.pending}),
+          if (_filter == 'All')
+            'RECENTLY REVIEWED': pick(
+                {VerificationStatus.verified, VerificationStatus.rejected},
+                reviewed: true),
+          if (_filter == 'Approved')
+            'APPROVED': pick({VerificationStatus.verified}, reviewed: true),
+          if (_filter == 'Rejected')
+            'REJECTED': pick({VerificationStatus.rejected}, reviewed: true),
+          if (_filter == 'All' || _filter == 'Not verified')
+            'NOT VERIFIED': pick({VerificationStatus.unverified}),
+        }..removeWhere((_, users) => users.isEmpty);
+
+        return Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: TextField(
+              decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search name or email'),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: DropdownButtonFormField<String>(
+              initialValue: _filter,
+              decoration: const InputDecoration(labelText: 'Filter'),
+              items: [
+                for (final f in const [
+                  'All',
+                  'Pending',
+                  'Approved',
+                  'Rejected',
+                  'Not verified'
+                ])
+                  DropdownMenuItem(value: f, child: Text(f)),
+              ],
+              onChanged: (v) => setState(() => _filter = v ?? 'All'),
+            ),
+          ),
+          Expanded(
+            child: sections.isEmpty
+                ? const Center(child: Text(AppStrings.nothingHere))
+                : ListView(children: [
+                    for (final s in sections.entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                        child: Text(s.key,
+                            style: Theme.of(context).textTheme.titleSmall),
+                      ),
+                      ...s.value.map(tile),
+                    ],
+                  ]),
+          ),
+        ]);
+      },
     );
   }
 }

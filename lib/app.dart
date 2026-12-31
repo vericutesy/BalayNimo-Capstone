@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/router/app_router.dart';
 import 'package:balaynimo/core/theme/app_theme.dart';
+import 'package:balaynimo/core/widgets/glass.dart';
 
 class BalayNimoApp extends ConsumerWidget {
   const BalayNimoApp({super.key});
@@ -15,7 +16,8 @@ class BalayNimoApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
+      builder: (context, child) => GlassBackground(child: child!),
       routerConfig: ref.watch(routerProvider),
     );
   }
