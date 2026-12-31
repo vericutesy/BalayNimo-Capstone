@@ -92,6 +92,7 @@ class MaintenanceRequest {
     this.createdAt,
     this.updatedAt,
     this.resolvedAt,
+    this.videoUrl,
   });
 
   final String id;
@@ -115,6 +116,7 @@ class MaintenanceRequest {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? resolvedAt;
+  final String? videoUrl;
 }
 
 /// A comment or status note on the request thread.

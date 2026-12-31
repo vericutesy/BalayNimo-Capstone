@@ -8,6 +8,7 @@ import 'package:balaynimo/features/maintenance/data/maintenance_repository.dart'
 import 'package:balaynimo/features/maintenance/domain/maintenance.dart';
 import 'package:balaynimo/features/maintenance/presentation/maintenance_page.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 final _stamp = DateFormat.yMMMd().add_jm();
 
@@ -165,6 +166,15 @@ class _State extends ConsumerState<MaintenanceDetailsPage> {
                     ),
                   ),
                 ),
+              ),
+            ],
+            if (r.videoUrl != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(Uri.parse(r.videoUrl!),
+                    mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.play_circle_outline),
+                label: const Text('Watch video'),
               ),
             ],
             if (r.scheduledAt != null) ...[

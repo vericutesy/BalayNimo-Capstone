@@ -62,6 +62,7 @@ class MaintenanceMapper {
       createdAt: ts('createdAt'),
       updatedAt: ts('updatedAt'),
       resolvedAt: ts('resolvedAt'),
+      videoUrl: d['videoUrl'] as String?,
     );
   }
 
@@ -153,6 +154,7 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
         'photos': photos.map((p) => p.toMap()).toList(),
         'status': MaintenanceStatus.open.key,
         'resolutionNotes': '',
+        if (r.videoUrl != null) 'videoUrl': r.videoUrl,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

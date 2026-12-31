@@ -10,6 +10,7 @@ import 'package:balaynimo/features/leases/domain/lease.dart';
 import 'package:balaynimo/features/maintenance/data/maintenance_repository.dart';
 import 'package:balaynimo/features/maintenance/domain/maintenance.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Tenant reports a problem with the rented home, optionally with photos.
 class NewRequestPage extends ConsumerStatefulWidget {
@@ -26,6 +27,7 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
   MaintenancePriority _priority = MaintenancePriority.medium;
   final List<Uint8List> _photos = [];
   String? _leaseId;
+  XFile? _video;
   bool _busy = false;
 
   @override
@@ -47,6 +49,36 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
     if (mounted) setState(() => _photos.addAll(bytes));
   }
 
+  Future<void> _addVideo() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: const Icon(Icons.videocam),
+              title: const Text('Record video'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+          ListTile(
+              leading: const Icon(Icons.video_library),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+        ]),
+      ),
+    );
+    if (source == null) return;
+    final x = await ImagePicker()
+        .pickVideo(source: source, maxDuration: const Duration(seconds: 20));
+    if (x == null) return;
+    final size = await x.length();
+    if (!mounted) return;
+    if (size > 50 * 1024 * 1024) {
+      showMessage(context, 'Video is over 50 MB. Choose a shorter one.',
+          error: true);
+      return;
+    }
+    setState(() => _video = x);
+  }
+
   Future<void> _submit(List<Lease> leases) async {
     final me = ref.read(currentUserProvider).valueOrNull;
     if (me == null) return;
@@ -63,21 +95,36 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
       showMessage(context, err, error: true);
       return;
     }
-    final draft = MaintenanceRequest(
-      id: '',
-      leaseId: lease!.id,
-      propertyId: lease.propertyId,
-      propertyTitle: lease.propertyTitle,
-      tenantId: me.uid,
-      tenantName: me.displayName,
-      landlordId: lease.landlordId,
-      category: _category,
-      priority: _priority,
-      title: _title.text,
-      description: _desc.text,
-    );
-    final ok = await runGuarded(context, (b) => setState(() => _busy = b),
-        () => ref.read(maintenanceRepositoryProvider).create(draft, _photos));
+        final ok = await runGuarded(context, (b) => setState(() => _busy = b),
+        () async {
+      String? videoUrl;
+      final video = _video;
+      if (video != null) {
+        final mov = video.name.toLowerCase().endsWith('.mov');
+        final path =
+            '${me.uid}/${DateTime.now().millisecondsSinceEpoch}.${mov ? 'mov' : 'mp4'}';
+        final bucket = Supabase.instance.client.storage.from('repair-videos');
+        await bucket.uploadBinary(path, await video.readAsBytes(),
+            fileOptions: FileOptions(
+                contentType: mov ? 'video/quicktime' : 'video/mp4'));
+        videoUrl = bucket.getPublicUrl(path);
+      }
+      final draft = MaintenanceRequest(
+        id: '',
+        leaseId: lease!.id,
+        propertyId: lease.propertyId,
+        propertyTitle: lease.propertyTitle,
+        tenantId: me.uid,
+        tenantName: me.displayName,
+        landlordId: lease.landlordId,
+        category: _category,
+        priority: _priority,
+        title: _title.text,
+        description: _desc.text,
+        videoUrl: videoUrl,
+      );
+      await ref.read(maintenanceRepositoryProvider).create(draft, _photos);
+    });
     if (ok && mounted) {
       showMessage(context, 'Request sent to your landlord.');
       Navigator.of(context).pop();
@@ -184,6 +231,14 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                             'Photos (${_photos.length}/${MaintenanceRules.maxPhotos})'),
                       ),
                   ]),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _addVideo,
+                    icon: const Icon(Icons.video_call_outlined),
+                    label: Text(_video == null
+                        ? 'Add video (max 20 seconds)'
+                        : 'Video added. Tap to change'),
+                  ),
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _busy ? null : () => _submit(leases),
