@@ -15,6 +15,35 @@ import 'package:balaynimo/features/predictive/domain/maintenance_alert.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 
+class _TileIcon extends ConsumerWidget {
+  const _TileIcon(this.icon, this.types);
+  final IconData icon;
+  final Set<String> types;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref
+            .watch(myNotificationsProvider)
+            .valueOrNull
+            ?.where((n) => !n.read && types.contains(n.type))
+            .length ??
+        0;
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text('$count'),
+      child: Icon(icon),
+    );
+  }
+}
+
+void _markSeen(WidgetRef ref, Set<String> types) {
+  final items = ref.read(myNotificationsProvider).valueOrNull ?? [];
+  ref.read(notificationsRepositoryProvider).markAllRead([
+    for (final n in items)
+      if (!n.read && types.contains(n.type)) n.id
+  ]);
+}
+
 /// Account hub (profile, verification, listings entry, logout). Later phases add the discovery,
 /// listings, applications and other role features alongside these entries.
 class AccountScaffold extends ConsumerWidget {
@@ -87,43 +116,56 @@ class AccountScaffold extends ConsumerWidget {
                 onTap: () => context.push('/landlord-apply'),
               ),
             ),
-          if (!user.isVerified)
+                    if (!user.isVerified)
             GlassCard(
               child: ListTile(
-                leading: const Icon(Icons.shield_outlined),
+                leading: const _TileIcon(Icons.shield_outlined, {'verification'}),
                 title: const Text(AppStrings.verification),
                 subtitle: const Text('Tap to view your verification.'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/verification'),
+                onTap: () {
+                  _markSeen(ref, {'verification'});
+                  context.push('/verification');
+                },
               ),
             ),
           if (isLandlord)
             GlassCard(
               child: ListTile(
-                leading: const Icon(Icons.apartment),
+                leading: const _TileIcon(Icons.apartment, {'listing'}),
                 title: const Text(AppStrings.myListings),
                 subtitle: Text(user.isVerified
                     ? 'Create and manage your rental listings.'
                     : AppStrings.verifyFirstToList),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/listings'),
+                onTap: () {
+                  _markSeen(ref, {'listing'});
+                  context.push('/listings');
+                },
               ),
             ),
           GlassCard(
             child: ListTile(
-              leading: const Icon(Icons.assignment_outlined),
+              leading: const _TileIcon(
+                  Icons.assignment_outlined, {'application', 'visit'}),
               title: Text(
                   isLandlord ? 'Applications received' : 'My applications'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/applications'),
+              onTap: () {
+                _markSeen(ref, {'application', 'visit'});
+                context.push('/applications');
+              },
             ),
           ),
           GlassCard(
             child: ListTile(
-              leading: const Icon(Icons.description_outlined),
+              leading: const _TileIcon(Icons.description_outlined, {'lease'}),
               title: Text(isLandlord ? 'Leases' : 'My lease'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/leases'),
+              onTap: () {
+                _markSeen(ref, {'lease'});
+                context.push('/leases');
+              },
             ),
           ),
           if (isLandlord)
@@ -149,21 +191,28 @@ class AccountScaffold extends ConsumerWidget {
           ),
           GlassCard(
             child: ListTile(
-              leading: const Icon(Icons.build_outlined),
+              leading: const _TileIcon(Icons.build_outlined, {'maintenance'}),
               title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/maintenance'),
+              onTap: () {
+                _markSeen(ref, {'maintenance'});
+                context.push('/maintenance');
+              },
             ),
           ),
           GlassCard(
             child: ListTile(
-              leading: const Icon(Icons.receipt_long_outlined),
+              leading: const _TileIcon(Icons.receipt_long_outlined,
+                  {'payment_received', 'rent_reminder', 'rent_overdue'}),
               title: Text(isLandlord ? 'Payments received' : 'Payment history'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/payments'),
+              onTap: () {
+                _markSeen(ref,
+                    {'payment_received', 'rent_reminder', 'rent_overdue'});
+                context.push('/payments');
+              },
             ),
           ),
-          if (!isLandlord)
             GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.tune),
