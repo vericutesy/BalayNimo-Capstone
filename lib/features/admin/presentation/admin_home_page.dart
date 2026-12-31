@@ -7,6 +7,7 @@ import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/core/widgets/glass.dart';
 import 'package:balaynimo/features/admin/data/admin_repository.dart';
 import 'package:balaynimo/features/admin/presentation/landlord_applications_tab.dart';
+import 'package:balaynimo/features/announcements/announcements.dart';
 import 'package:balaynimo/features/auth/presentation/auth_providers.dart';
 import 'package:balaynimo/features/moderation/data/moderation_repository.dart';
 import 'package:balaynimo/features/moderation/presentation/admin_tabs.dart';
@@ -39,6 +40,7 @@ class AdminHomePage extends ConsumerWidget {
     (Icons.people_outline, 'Users'),
     (Icons.shield_outlined, 'Moderation'),
     (Icons.receipt_long_outlined, 'Payments'),
+    (Icons.campaign_outlined, 'Announcements'),
   ];
 
   @override
@@ -61,9 +63,10 @@ class AdminHomePage extends ConsumerWidget {
           (ref.watch(openFlagsProvider).valueOrNull?.length ?? 0) +
           (ref.watch(openAppealsProvider).valueOrNull?.length ?? 0),
       0, // Payments
+      0, // Announcements
     ];
     return DefaultTabController(
-      length: 7,
+      length: 8,
       child: Builder(builder: (context) {
         final tabs = DefaultTabController.of(context);
         return Scaffold(
@@ -125,6 +128,7 @@ class AdminHomePage extends ConsumerWidget {
                   _UsersTab(),
                   AdminModerationTab(),
                   AdminPaymentsTab(),
+                  AdminAnnouncementsTab(),
                 ],
               ),
             ),

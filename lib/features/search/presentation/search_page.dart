@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/core/widgets/inbox_actions.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
+import 'package:balaynimo/features/announcements/announcements.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/features/map/data/location_service.dart';
@@ -187,6 +188,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             ],
           ),
         ),
+        const AnnouncementBanner(),
         Expanded(
           child: results.when(
             loading: () => const Center(child: CircularProgressIndicator()),
