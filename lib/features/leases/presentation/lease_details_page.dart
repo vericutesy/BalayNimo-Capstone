@@ -12,6 +12,7 @@ import 'package:balaynimo/features/moderation/domain/moderation.dart';
 import 'package:balaynimo/features/moderation/presentation/report_dialog.dart';
 import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/features/leases/presentation/settlement_page.dart';
 
 class LeaseDetailsPage extends ConsumerStatefulWidget {
   const LeaseDetailsPage({super.key, required this.leaseId});
@@ -108,6 +109,18 @@ class _State extends ConsumerState<LeaseDetailsPage> {
                   onPressed: () => context.push('/leases/${l.id}/payments'),
                   icon: const Icon(Icons.payments_outlined),
                   label: const Text('Payments and receipts'),
+                ),
+              ),
+            if (status == LeaseStatus.terminated ||
+                status == LeaseStatus.expired)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => SettlementPage(lease: l))),
+                  icon: const Icon(Icons.calculate_outlined),
+                  label: const Text('Final settlement'),
                 ),
               ),
             ..._actions(l, me.uid, repo, now),

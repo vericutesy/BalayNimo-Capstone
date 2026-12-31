@@ -201,13 +201,13 @@ class AccountScaffold extends ConsumerWidget {
             ),
           ),
           GlassCard(
-  child: ListTile(
-    leading: const Icon(Icons.support_agent),
-    title: const Text('Help and Support'),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () => context.push('/support'),
-  ),
-),
+            child: ListTile(
+              leading: const Icon(Icons.support_agent),
+              title: const Text('Help and Support'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/support'),
+            ),
+          ),
           GlassCard(
             child: ListTile(
               leading: const _TileIcon(Icons.build_outlined, {'maintenance'}),

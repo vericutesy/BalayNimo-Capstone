@@ -26,6 +26,7 @@ import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 import 'package:balaynimo/core/widgets/app_image.dart';
+import 'package:balaynimo/features/property/presentation/widgets/price_insight.dart';
 
 /// Listing detail. Owners see management actions, admins see review actions,
 /// everyone else sees the read-only view (tenant actions arrive in later phases).
@@ -124,6 +125,8 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    PriceInsight(property: p),
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       _Fact(Icons.bed_outlined, '${p.bedrooms} bedrooms'),
@@ -469,10 +472,9 @@ class _GalleryState extends State<_Gallery> {
       aspectRatio: 4 / 3,
       child: Stack(children: [
         PageView.builder(
-          itemCount: widget.images.length,
-          onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (_, i) => AppImage(widget.images[i].url)
-        ),
+            itemCount: widget.images.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (_, i) => AppImage(widget.images[i].url)),
         Positioned(
           right: 12,
           bottom: 12,
