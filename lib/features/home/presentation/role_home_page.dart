@@ -36,7 +36,7 @@ class AccountScaffold extends ConsumerWidget {
             icon: Badge(
               isLabelVisible: ref.watch(unreadConversationsProvider) > 0,
               label: Text('${ref.watch(unreadConversationsProvider)}'),
-              child: const Icon(Icons.chat_bubble_outline),
+              child: const Icon(Icons.send_outlined),
             ),
             onPressed: () => context.push('/messages'),
           ),

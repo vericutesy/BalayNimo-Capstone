@@ -7,7 +7,7 @@ import 'package:balaynimo/features/notifications/data/notifications_repository.d
 import 'package:balaynimo/features/notifications/domain/app_notification.dart';
 
 IconData notificationIcon(String type) => switch (type) {
-      'message' => Icons.chat_bubble_outline,
+      'message' => Icons.send_outlined,
       'application' || 'visit' => Icons.assignment_outlined,
       'lease' => Icons.description_outlined,
       'payment_received' ||

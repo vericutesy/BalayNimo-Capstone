@@ -185,7 +185,7 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                           propertyId: p.id,
                           propertyTitle: p.title,
                         ),
-                        icon: const Icon(Icons.chat_bubble_outline),
+                        icon: const Icon(Icons.send_outlined),
                         label: const Text('Message the landlord'),
                       ),
                       const SizedBox(height: 10),

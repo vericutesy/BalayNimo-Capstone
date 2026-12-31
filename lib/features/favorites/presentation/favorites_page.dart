@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:balaynimo/core/widgets/inbox_actions.dart';
 import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
@@ -15,7 +16,8 @@ class FavoritesPage extends ConsumerWidget {
     final async = ref.watch(favoritesProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved homes')),
+      appBar: AppBar(
+    title: const Text('Saved homes'), actions: const [InboxActions()]),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) =>

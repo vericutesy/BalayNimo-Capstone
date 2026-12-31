@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:balaynimo/core/widgets/inbox_actions.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
@@ -87,6 +88,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       appBar: AppBar(
         title: const Text('Explore'),
         actions: [
+          const InboxActions(),
           PopupMenuButton<SortOption>(
             tooltip: 'Sort',
             icon: const Icon(Icons.sort),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
+import 'package:balaynimo/core/utils/ph_phone.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:balaynimo/core/l10n/app_strings.dart';
@@ -50,7 +50,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   late final _ecPhone =
       TextEditingController(text: _local(widget.user.emergencyContact.phone));
 
-  String _local(String p) => p.replaceFirst('+63', '0');
+  String _local(String p) => p.isEmpty ? '09' : p.replaceFirst('+63', '0');
 
   String? _phone09(String? v) => RegExp(r'^09\d{9}$').hasMatch(v ?? '')
       ? null
@@ -74,7 +74,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   }
 
   String? _optionalPhone(String? v) =>
-      (v == null || v.isEmpty) ? null : _phone09(v);
+      (v == null || v.isEmpty || v == '09') ? null : _phone09(v);
 
   Future<void> _changePhoto() async {
     final source = await showModalBottomSheet<ImageSource>(
@@ -126,7 +126,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             emergencyContact: EmergencyContact(
               name: _ecName.text.trim(),
               relationship: _ecRel.text.trim(),
-              phone: _ecPhone.text.trim().isEmpty
+              phone: _ecPhone.text.length <= 2
                   ? ''
                   : Validators.normalizePhone(_ecPhone.text),
             ),
@@ -169,10 +169,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(11),
-            ],
+            inputFormatters: const [PhMobileFormatter()],
             decoration: const InputDecoration(labelText: AppStrings.phone),
             validator: _phone09,
           ),
@@ -204,10 +201,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           TextFormField(
             controller: _ecPhone,
             keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(11),
-            ],
+            inputFormatters: const [PhMobileFormatter()],
             decoration: const InputDecoration(labelText: AppStrings.phone),
             validator: _optionalPhone,
           ),

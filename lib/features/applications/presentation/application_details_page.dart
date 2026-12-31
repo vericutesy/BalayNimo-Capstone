@@ -139,7 +139,7 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
                   propertyId: a.propertyId,
                   propertyTitle: a.propertyTitle,
                 ),
-                icon: const Icon(Icons.chat_bubble_outline),
+                icon: const Icon(Icons.send_outlined),
                 label: Text(isLandlord
                     ? 'Message the applicant'
                     : 'Message the landlord'),
