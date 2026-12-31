@@ -89,7 +89,8 @@ class AccountScaffold extends ConsumerWidget {
           ),
         ],
       ),
-            body: GlassBackground(child: ListView(
+      body: GlassBackground(
+          child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text('Hello, ${user.displayName}',
@@ -98,7 +99,7 @@ class AccountScaffold extends ConsumerWidget {
                   .headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
-                    GlassCard(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.person_outline),
               title: const Text(AppStrings.editProfile),
@@ -116,10 +117,11 @@ class AccountScaffold extends ConsumerWidget {
                 onTap: () => context.push('/landlord-apply'),
               ),
             ),
-                    if (!user.isVerified)
+          if (!user.isVerified)
             GlassCard(
               child: ListTile(
-                leading: const _TileIcon(Icons.shield_outlined, {'verification'}),
+                leading:
+                    const _TileIcon(Icons.shield_outlined, {'verification'}),
                 title: const Text(AppStrings.verification),
                 subtitle: const Text('Tap to view your verification.'),
                 trailing: const Icon(Icons.chevron_right),
@@ -191,6 +193,23 @@ class AccountScaffold extends ConsumerWidget {
           ),
           GlassCard(
             child: ListTile(
+              leading: const Icon(Icons.folder_outlined),
+              title: const Text('Document Center'),
+              subtitle: const Text('Leases, receipts and ID'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/documents'),
+            ),
+          ),
+          GlassCard(
+  child: ListTile(
+    leading: const Icon(Icons.support_agent),
+    title: const Text('Help and Support'),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => context.push('/support'),
+  ),
+),
+          GlassCard(
+            child: ListTile(
               leading: const _TileIcon(Icons.build_outlined, {'maintenance'}),
               title: Text(isLandlord ? 'Maintenance requests' : 'Maintenance'),
               trailing: const Icon(Icons.chevron_right),
@@ -207,23 +226,23 @@ class AccountScaffold extends ConsumerWidget {
               title: Text(isLandlord ? 'Payments received' : 'Payment history'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                _markSeen(ref,
-                    {'payment_received', 'rent_reminder', 'rent_overdue'});
+                _markSeen(
+                    ref, {'payment_received', 'rent_reminder', 'rent_overdue'});
                 context.push('/payments');
               },
             ),
           ),
-            GlassCard(
-              child: ListTile(
-                leading: const Icon(Icons.tune),
-                title: const Text('My preferences'),
-                subtitle: Text(user.tenantPreferences.isEmpty
-                    ? 'Set your budget and needs to see match scores.'
-                    : 'Used to score how well homes fit you.'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/preferences'),
-              ),
+          GlassCard(
+            child: ListTile(
+              leading: const Icon(Icons.tune),
+              title: const Text('My preferences'),
+              subtitle: Text(user.tenantPreferences.isEmpty
+                  ? 'Set your budget and needs to see match scores.'
+                  : 'Used to score how well homes fit you.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/preferences'),
             ),
+          ),
         ],
       )),
     );

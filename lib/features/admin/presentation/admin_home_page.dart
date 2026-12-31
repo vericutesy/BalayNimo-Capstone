@@ -17,6 +17,7 @@ import 'package:balaynimo/features/property/presentation/property_providers.dart
 import 'package:balaynimo/features/property/presentation/widgets/property_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/features/support/support.dart';
 
 final _usersSeenProvider = StreamProvider.autoDispose<DateTime?>((ref) {
   final uid = ref.watch(currentUserProvider).valueOrNull?.uid;
@@ -41,6 +42,7 @@ class AdminHomePage extends ConsumerWidget {
     (Icons.shield_outlined, 'Moderation'),
     (Icons.receipt_long_outlined, 'Payments'),
     (Icons.campaign_outlined, 'Announcements'),
+    (Icons.support_agent, 'Support'),
   ];
 
   @override
@@ -48,7 +50,7 @@ class AdminHomePage extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width > 900;
     final users = ref.watch(allUsersProvider).valueOrNull ?? [];
     final seen = ref.watch(_usersSeenProvider).valueOrNull ??
-    DateTime.now().subtract(const Duration(days: 7));
+        DateTime.now().subtract(const Duration(days: 7));
     final counts = [
       0, // Dashboard
       ref.watch(pendingVerificationsProvider).valueOrNull?.length ?? 0,
@@ -56,17 +58,22 @@ class AdminHomePage extends ConsumerWidget {
       ref.watch(pendingListingsProvider).valueOrNull?.length ?? 0,
       users
           .where((u) =>
-              u.role != UserRole.admin &&
-              (u.createdAt?.isAfter(seen) ?? false))
+              u.role != UserRole.admin && (u.createdAt?.isAfter(seen) ?? false))
           .length, // new users this week
       (ref.watch(openReportsProvider).valueOrNull?.length ?? 0) +
           (ref.watch(openFlagsProvider).valueOrNull?.length ?? 0) +
           (ref.watch(openAppealsProvider).valueOrNull?.length ?? 0),
       0, // Payments
       0, // Announcements
+      ref
+              .watch(allTicketsProvider)
+              .valueOrNull
+              ?.where((t) => t.data()['status'] == 'open')
+              .length ??
+          0, // Support
     ];
     return DefaultTabController(
-      length: 8,
+      length: 9,
       child: Builder(builder: (context) {
         final tabs = DefaultTabController.of(context);
         return Scaffold(
@@ -81,13 +88,17 @@ class AdminHomePage extends ConsumerWidget {
                     extended: wide,
                     selectedIndex: tabs.index,
                     onDestinationSelected: (i) {
-  tabs.animateTo(i);
-  final uid = ref.read(currentUserProvider).valueOrNull?.uid;
-  if (i == 4 && uid != null) {
-    ref.read(firestoreProvider).collection('users').doc(uid)
-        .update({'usersSeenAt': Timestamp.now()});
-  }
-},
+                      tabs.animateTo(i);
+                      final uid =
+                          ref.read(currentUserProvider).valueOrNull?.uid;
+                      if (i == 4 && uid != null) {
+                        ref
+                            .read(firestoreProvider)
+                            .collection('users')
+                            .doc(uid)
+                            .update({'usersSeenAt': Timestamp.now()});
+                      }
+                    },
                     leading: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(wide ? AppStrings.appName : 'BN',
@@ -129,6 +140,7 @@ class AdminHomePage extends ConsumerWidget {
                   AdminModerationTab(),
                   AdminPaymentsTab(),
                   AdminAnnouncementsTab(),
+                  AdminSupportTab(),
                 ],
               ),
             ),
@@ -506,9 +518,9 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                             style: Theme.of(context).textTheme.titleSmall),
                       ),
                       ...s.value.map((u) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: GlassCard(child: tile(u)),
-    )),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: GlassCard(child: tile(u)),
+                          )),
                     ],
                   ]),
           ),

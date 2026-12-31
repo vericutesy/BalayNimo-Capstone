@@ -4,6 +4,7 @@ import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/utils/geo_utils.dart';
 import 'package:balaynimo/features/matching/domain/matching_engine.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
+import 'package:balaynimo/core/widgets/app_image.dart';
 
 class PropertyStatusChip extends StatelessWidget {
   const PropertyStatusChip(this.status, {super.key});
@@ -67,11 +68,7 @@ class PropertyCard extends StatelessWidget {
               aspectRatio: 16 / 9,
               child: Stack(fit: StackFit.expand, children: [
                 if (p.coverImageUrl != null)
-                  Image.network(
-                    p.coverImageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const _NoPhoto(),
-                  )
+                  AppImage(p.coverImageUrl!, error: const _NoPhoto())
                 else
                   const _NoPhoto(),
                 if (p.isVerifiedListing)

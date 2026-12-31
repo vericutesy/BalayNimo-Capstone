@@ -30,6 +30,8 @@ import 'package:balaynimo/features/property/presentation/property_details_page.d
 import 'package:balaynimo/features/verification/presentation/verification_page.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/features/documents/documents_page.dart';
+import 'package:balaynimo/features/support/support.dart';
 
 abstract class Routes {
   static const splash = '/splash';
@@ -150,6 +152,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: Routes.payments,
           builder: (_, __) => const PaymentHistoryPage()),
+          GoRoute(path: '/documents', builder: (_, __) => const DocumentsPage()),
+          GoRoute(path: '/support', builder: (_, __) => const SupportPage()),
       GoRoute(path: Routes.insights, builder: (_, __) => const InsightsPage()),
       GoRoute(
           path: Routes.reputation,

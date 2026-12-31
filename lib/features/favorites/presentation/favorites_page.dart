@@ -7,6 +7,7 @@ import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/features/favorites/presentation/favorites_providers.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/core/widgets/app_image.dart';
 
 class FavoritesPage extends ConsumerWidget {
   const FavoritesPage({super.key});
@@ -47,10 +48,7 @@ class FavoritesPage extends ConsumerWidget {
                           height: 72,
                           child: f.coverUrl == null
                               ? const Icon(Icons.home_outlined)
-                              : Image.network(f.coverUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const Icon(Icons.home_outlined)),
+                              : AppImage(f.coverUrl!, error: const Icon(Icons.home_outlined))
                         ),
                       ),
                       title: Text(f.title,

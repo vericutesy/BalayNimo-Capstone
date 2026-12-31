@@ -25,6 +25,7 @@ import 'package:balaynimo/features/moderation/presentation/report_dialog.dart';
 import 'package:balaynimo/features/reviews/presentation/review_widgets.dart';
 import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
+import 'package:balaynimo/core/widgets/app_image.dart';
 
 /// Listing detail. Owners see management actions, admins see review actions,
 /// everyone else sees the read-only view (tenant actions arrive in later phases).
@@ -470,10 +471,7 @@ class _GalleryState extends State<_Gallery> {
         PageView.builder(
           itemCount: widget.images.length,
           onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (_, i) => Image.network(widget.images[i].url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  const Center(child: Icon(Icons.broken_image_outlined))),
+          itemBuilder: (_, i) => AppImage(widget.images[i].url)
         ),
         Positioned(
           right: 12,

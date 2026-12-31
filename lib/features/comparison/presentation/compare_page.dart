@@ -6,6 +6,7 @@ import 'package:balaynimo/core/utils/formatters.dart';
 import 'package:balaynimo/features/comparison/presentation/compare_providers.dart';
 import 'package:balaynimo/features/property/domain/entities/property.dart';
 import 'package:balaynimo/features/property/presentation/property_providers.dart';
+import 'package:balaynimo/core/widgets/app_image.dart';
 
 class ComparePage extends ConsumerWidget {
   const ComparePage({super.key});
@@ -112,8 +113,7 @@ class _Table extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(12),
                               child: p.coverImageUrl == null
                                   ? const Icon(Icons.home_outlined)
-                                  : Image.network(p.coverImageUrl!,
-                                      fit: BoxFit.cover),
+                                  : AppImage(p.coverImageUrl!)
                             ),
                           ),
                           const SizedBox(height: 6),
