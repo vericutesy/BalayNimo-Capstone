@@ -19,7 +19,7 @@ const panoramaViewerHtml = r'''
 <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 <style>
   html, body, #panorama { width: 100%; height: 100%; margin: 0; background: #111; }
-    .bn-info, .bn-link {
+  .bn-info, .bn-link {
     width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff;
     box-shadow: 0 1px 6px rgba(0,0,0,.6); cursor: pointer;
   }
@@ -50,18 +50,26 @@ const panoramaViewerHtml = r'''
     return cfg;
   }
 
-  // Photos that are not 2:1 are shown as a partial panorama, not a full sphere.
+  // 2:1 = full 360. Very wide = one full turn that loops. Others = partial view.
   function fit(scene, img) {
     var ratio = img.naturalWidth / img.naturalHeight;
-    if (ratio >= 1.95 && ratio <= 2.05) return;   // a real 360 photo
+    if (ratio >= 1.95 && ratio <= 2.05) return;   // loop, ceiling and floor
+
+    if (ratio >= 2.5) {                           // full-turn phone panorama
+      scene.haov = 360;
+      scene.vaov = 360 / ratio;
+      scene.backgroundColor = [0.1, 0.1, 0.1];    // dark ceiling and floor
+      return;
+    }
+
     var vaov = 60;
-    var haov = ratio >= 3 ? 360 : Math.max(30, Math.min(360, vaov * ratio));
-    if (haov === 360) vaov = 360 / ratio;
+    var haov = Math.max(30, Math.min(360, vaov * ratio));
     scene.haov = haov;
     scene.vaov = vaov;
     scene.minPitch = -vaov / 2;
     scene.maxPitch = vaov / 2;
-    if (haov < 360) { scene.minYaw = -haov / 2; scene.maxYaw = haov / 2; }
+    scene.minYaw = -haov / 2;
+    scene.maxYaw = haov / 2;
     scene.hfov = Math.min(haov, 75);
     scene.avoidShowingBackground = true;
   }

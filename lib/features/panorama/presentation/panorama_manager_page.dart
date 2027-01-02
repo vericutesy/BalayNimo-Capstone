@@ -10,6 +10,9 @@ import 'package:balaynimo/features/panorama/domain/panorama.dart';
 import 'package:balaynimo/features/panorama/presentation/hotspot_editor_page.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_providers.dart';
 import 'package:balaynimo/features/panorama/presentation/panorama_viewer_page.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
 
 const kRoomTypes = [
   'Living room',
@@ -52,9 +55,39 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
         ]),
       ),
     );
-    if (source == null) return;
+        if (source == null || !mounted) return;
+    if (source == ImageSource.camera) {
+      final ready = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Take a panorama'),
+          content: const Text(
+              '1. Leave this app and open your phone camera.\n'
+              '2. Choose Panorama mode.\n'
+              '3. Stand in the middle of the room and turn slowly.\n'
+              '4. Come back here and tap Choose photo.'),
+          actions: [
+                        if (!kIsWeb)
+              TextButton(
+                onPressed: () => const AndroidIntent(
+                  action: 'android.media.action.STILL_IMAGE_CAMERA',
+                  flags: [Flag.FLAG_ACTIVITY_NEW_TASK],
+                ).launch(),
+                child: const Text('Open camera'),
+              ),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Choose photo')),
+          ],
+        ),
+      );
+      if (ready != true) return;
+    }
     final x = await ImagePicker().pickImage(
-      source: source,
+      source: ImageSource.gallery,
       maxWidth: 8192,
       imageQuality: 90,
     );

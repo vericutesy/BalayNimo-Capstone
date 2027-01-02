@@ -27,6 +27,7 @@ import 'package:balaynimo/shared/domain/app_user.dart';
 import 'package:balaynimo/shared/providers/firebase_providers.dart';
 import 'package:balaynimo/core/widgets/app_image.dart';
 import 'package:balaynimo/features/property/presentation/widgets/price_insight.dart';
+import 'package:balaynimo/features/property/presentation/ownership_proof.dart';
 
 /// Listing detail. Owners see management actions, admins see review actions,
 /// everyone else sees the read-only view (tenant actions arrive in later phases).
@@ -247,6 +248,10 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                       ),
                     ],
                     const SizedBox(height: 24),
+                    if (isOwner || isAdmin) ...[
+                      OwnershipProofCard(property: p, isAdmin: isAdmin),
+                      const SizedBox(height: 16),
+                    ],
                     if (isOwner) ..._ownerActions(p, repo),
                     if (isAdmin && p.status == PropertyStatus.pendingReview)
                       ..._adminActions(p, repo, me!),
@@ -408,7 +413,9 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
           const SizedBox(width: 12),
           Expanded(
             child: FilledButton(
-              onPressed: _busy
+              onPressed: _busy ||
+                      !proofApproved(
+                          ref.watch(proofProvider(p.id)).valueOrNull, p)
                   ? null
                   : () => _run(
                         () => repo.review(

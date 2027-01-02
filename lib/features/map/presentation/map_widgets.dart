@@ -76,7 +76,7 @@ Marker pinMarker(LatLng point, {Color color = Colors.red}) => Marker(
       child: Icon(Icons.location_on, size: 44, color: color),
     );
 
-/// Small non-interactive map for the listing details page.
+/// Small map on the listing details page. Tap it to open the full map.
 class PropertyMiniMap extends StatelessWidget {
   const PropertyMiniMap({super.key, required this.lat, required this.lng});
   final double lat;
@@ -89,19 +89,56 @@ class PropertyMiniMap extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         height: 200,
-        child: FlutterMap(
-          options: MapOptions(
-            initialCenter: point,
-            initialZoom: 15,
-            interactionOptions:
-                const InteractionOptions(flags: InteractiveFlag.none),
-          ),
-          children: [
-            osmTileLayer(),
-            MarkerLayer(markers: [pinMarker(point)]),
-            osmAttribution(),
-          ],
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => _FullMapPage(point: point))),
+          child: Stack(children: [
+            AbsorbPointer(
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: point,
+                  initialZoom: 15,
+                  interactionOptions:
+                      const InteractionOptions(flags: InteractiveFlag.none),
+                ),
+                children: [
+                  osmTileLayer(),
+                  MarkerLayer(markers: [pinMarker(point)]),
+                  osmAttribution(),
+                ],
+              ),
+            ),
+            const Positioned(
+              top: 8,
+              right: 8,
+              child: Chip(
+                avatar: Icon(Icons.open_in_full, size: 16),
+                label: Text('View map'),
+              ),
+            ),
+          ]),
         ),
+      ),
+    );
+  }
+}
+
+class _FullMapPage extends StatelessWidget {
+  const _FullMapPage({required this.point});
+  final LatLng point;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Location')),
+      body: FlutterMap(
+        options: MapOptions(initialCenter: point, initialZoom: 16),
+        children: [
+          osmTileLayer(),
+          MarkerLayer(markers: [pinMarker(point)]),
+          osmAttribution(),
+        ],
       ),
     );
   }
