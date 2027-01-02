@@ -153,19 +153,57 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
     );
   }
 
-  Widget _visitSection(RentalApplication a,
+    Widget _visitSection(RentalApplication a,
       {required bool isLandlord,
       required bool isTenant,
       required ApplicationsRepository repo}) {
     final theme = Theme.of(context);
-    final canPropose =
-        isLandlord && ApplicationRules.landlordCanProposeVisit(a);
-    final canRespond = isTenant && ApplicationRules.tenantCanRespondToVisit(a);
+    final uid = isLandlord ? a.landlordId : a.tenantId;
+    final involved = isLandlord || isTenant;
+    final canPropose = isLandlord &&
+        a.visitStatus == VisitStatus.none &&
+        ApplicationRules.landlordCanProposeVisit(a);
+    final canReschedule = involved && ApplicationRules.canReschedule(a);
+    final canRespond = involved && ApplicationRules.canRespond(a, uid);
+    final canCancel = involved && ApplicationRules.canCancelVisit(a);
     final canComplete =
         isLandlord && ApplicationRules.landlordCanCompleteVisit(a);
     if (a.visitStatus == VisitStatus.none && !canPropose) {
       return const SizedBox.shrink();
     }
+
+    Future<void> schedule() async {
+      final at = await _pickVisitTime();
+      if (at == null || !mounted) return;
+      final err = ApplicationRules.validateVisit(at, DateTime.now());
+      if (err != null) {
+        showMessage(context, err, error: true);
+        return;
+      }
+      await _run(() => repo.proposeVisit(a.id, at, by: uid),
+          done: 'Visit time sent.');
+    }
+
+    Future<void> cancel() async {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Cancel this visit?'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Keep it')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Cancel visit')),
+          ],
+        ),
+      );
+      if (yes != true || !mounted) return;
+      await _run(() => repo.cancelVisit(a.id, by: uid),
+          done: 'Visit cancelled.');
+    }
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -176,26 +214,11 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
               ? 'No visit scheduled yet.'
               : '${_dateTime.format(a.visitAt!)} · ${a.visitStatus.label}'),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
             if (canPropose)
               OutlinedButton(
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        final at = await _pickVisitTime();
-                        if (at == null || !mounted) return;
-                        final err =
-                            ApplicationRules.validateVisit(at, DateTime.now());
-                        if (err != null) {
-                          showMessage(context, err, error: true);
-                          return;
-                        }
-                        await _run(() => repo.proposeVisit(a.id, at),
-                            done: 'Visit proposed.');
-                      },
-                child: Text(a.visitAt == null
-                    ? 'Propose a visit'
-                    : 'Propose another time'),
+                onPressed: _busy ? null : schedule,
+                child: const Text('Propose a visit'),
               ),
             if (canRespond) ...[
               FilledButton(
@@ -213,6 +236,16 @@ class _State extends ConsumerState<ApplicationDetailsPage> {
                 child: const Text('Decline'),
               ),
             ],
+            if (canReschedule)
+              OutlinedButton(
+                onPressed: _busy ? null : schedule,
+                child: const Text('Reschedule'),
+              ),
+            if (canCancel)
+              TextButton(
+                onPressed: _busy ? null : cancel,
+                child: const Text('Cancel visit'),
+              ),
             if (canComplete)
               OutlinedButton(
                 onPressed:

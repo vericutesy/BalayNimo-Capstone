@@ -171,8 +171,8 @@ final adminRepositoryProvider = Provider<AdminRepository>((ref) {
   );
 });
 
-final pendingVerificationsProvider = StreamProvider<List<AppUser>>(
+final pendingVerificationsProvider = StreamProvider.autoDispose<List<AppUser>>(
     (ref) => ref.watch(adminRepositoryProvider).watchPendingVerifications());
 
-final allUsersProvider = StreamProvider<List<AppUser>>(
+final allUsersProvider = StreamProvider.autoDispose<List<AppUser>>(
     (ref) => ref.watch(adminRepositoryProvider).watchUsers());

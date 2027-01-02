@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:balaynimo/features/property/data/property_mapper.dart';
 import 'package:balaynimo/core/l10n/app_strings.dart';
 import 'package:balaynimo/core/widgets/ui_helpers.dart';
 import 'package:balaynimo/core/widgets/glass.dart';
@@ -530,29 +531,70 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
   }
 }
 
-class _ListingsTab extends ConsumerWidget {
+final _listingsByStatusProvider =
+    StreamProvider.autoDispose.family((ref, String filter) {
+  // Approved listings can later become rented or inactive
+  final statuses = filter == 'active'
+      ? ['active', 'rented', 'inactive']
+      : [filter];
+  return FirebaseFirestore.instance
+      .collection('properties')
+      .where('status', whereIn: statuses)
+      .snapshots()
+      .map((s) => s.docs
+          .map((d) => PropertyMapper.fromMap(d.id, d.data()))
+          .toList());
+});
+
+class _ListingsTab extends ConsumerStatefulWidget {
   const _ListingsTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(pendingListingsProvider);
-    return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => const Center(child: Text(AppStrings.genericError)),
-      data: (items) => items.isEmpty
-          ? const Center(child: Text(AppStrings.nothingHere))
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
-              itemBuilder: (context, i) => PropertyCard(
-                property: items[i],
-                showStatus: true,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PropertyDetailsPage(propertyId: items[i].id))),
-              ),
-            ),
+  ConsumerState<_ListingsTab> createState() => _ListingsTabState();
+}
+
+class _ListingsTabState extends ConsumerState<_ListingsTab> {
+  String _filter = 'pending_review';
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(_listingsByStatusProvider(_filter));
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'pending_review', label: Text('Pending')),
+              ButtonSegment(value: 'active', label: Text('Approved')),
+              ButtonSegment(value: 'rejected', label: Text('Rejected')),
+            ],
+            selected: {_filter},
+            onSelectionChanged: (v) => setState(() => _filter = v.first),
+          ),
+        ),
+        Expanded(
+          child: async.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => const Center(child: Text(AppStrings.genericError)),
+            data: (items) => items.isEmpty
+                ? const Center(child: Text(AppStrings.nothingHere))
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 14),
+                    itemBuilder: (context, i) => PropertyCard(
+                      property: items[i],
+                      showStatus: true,
+                      onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => PropertyDetailsPage(
+                                  propertyId: items[i].id))),
+                    ),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }

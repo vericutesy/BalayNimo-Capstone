@@ -55,19 +55,26 @@ export function applicationNotes(id: string, before: Data, after: Data): Note[] 
     }
   }
 
-  if (before.visitStatus !== after.visitStatus) {
+    if (before.visitStatus !== after.visitStatus ||
+      JSON.stringify(before.visitAt) !== JSON.stringify(after.visitAt)) {
+    const other = (uid: string) => (uid === tenantId ? landlordId : tenantId);
+    const by = s(after.visitBy) || landlordId;
     switch (after.visitStatus) {
       case "proposed":
-        out.push({ userId: tenantId, type: "visit", key: "visit_proposed", route,
-          title: "Visit proposed", body: `The landlord proposed a visit to ${title}. Please confirm.` });
+        out.push({ userId: other(by), type: "visit", key: "visit_proposed", route,
+          title: "Visit time proposed", body: `A visit time was proposed for ${title}. Please confirm.` });
         break;
       case "confirmed":
-        out.push({ userId: landlordId, type: "visit", key: "visit_confirmed", route,
-          title: "Visit confirmed", body: `${s(after.tenantName)} confirmed the visit to ${title}.` });
+        out.push({ userId: by, type: "visit", key: "visit_confirmed", route,
+          title: "Visit confirmed", body: `Your visit time for ${title} was confirmed.` });
         break;
       case "declined":
-        out.push({ userId: landlordId, type: "visit", key: "visit_declined", route,
-          title: "Visit declined", body: `${s(after.tenantName)} cannot make the proposed time for ${title}.` });
+        out.push({ userId: by, type: "visit", key: "visit_declined", route,
+          title: "Visit declined", body: `Your visit time for ${title} was declined.` });
+        break;
+      case "cancelled":
+        out.push({ userId: other(by), type: "visit", key: "visit_cancelled", route,
+          title: "Visit cancelled", body: `The visit to ${title} was cancelled.` });
         break;
     }
   }

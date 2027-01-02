@@ -19,12 +19,12 @@ const panoramaViewerHtml = r'''
 <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 <style>
   html, body, #panorama { width: 100%; height: 100%; margin: 0; background: #111; }
-  .pnlm-hotspot.bn-info, .pnlm-hotspot.bn-link {
+    .bn-info, .bn-link {
     width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff;
-    box-shadow: 0 1px 6px rgba(0,0,0,.6); background-image: none;
+    box-shadow: 0 1px 6px rgba(0,0,0,.6); cursor: pointer;
   }
-  .pnlm-hotspot.bn-info { background: #e5484d; }
-  .pnlm-hotspot.bn-link { background: #2563eb; }
+  .bn-info { background: #e5484d; }
+  .bn-link { background: #2563eb; }
   #msg { position: fixed; top: 40%; width: 100%; text-align: center; color: #fff; font: 15px sans-serif; }
 </style>
 </head>
@@ -50,12 +50,39 @@ const panoramaViewerHtml = r'''
     return cfg;
   }
 
+  // Photos that are not 2:1 are shown as a partial panorama, not a full sphere.
+  function fit(scene, img) {
+    var ratio = img.naturalWidth / img.naturalHeight;
+    if (ratio >= 1.95 && ratio <= 2.05) return;   // a real 360 photo
+    var vaov = 60;
+    var haov = ratio >= 3 ? 360 : Math.max(30, Math.min(360, vaov * ratio));
+    if (haov === 360) vaov = 360 / ratio;
+    scene.haov = haov;
+    scene.vaov = vaov;
+    scene.minPitch = -vaov / 2;
+    scene.maxPitch = vaov / 2;
+    if (haov < 360) { scene.minYaw = -haov / 2; scene.maxYaw = haov / 2; }
+    scene.hfov = Math.min(haov, 75);
+    scene.avoidShowingBackground = true;
+  }
+
   function initViewer(cfg) {
-    document.getElementById('msg').style.display = 'none';
-    if (viewer) { try { viewer.destroy(); } catch (e) {} viewer = null; }
-    viewer = pannellum.viewer('panorama', prepare(cfg));
-    viewer.on('scenechange', function (id) { post({type: 'scene', id: id}); });
-    viewer.on('error', function (m) { post({type: 'error', message: String(m)}); });
+    var scenes = cfg.scenes || {};
+    var checks = Object.keys(scenes).map(function (id) {
+      return new Promise(function (done) {
+        var img = new Image();
+        img.onload = function () { fit(scenes[id], img); done(); };
+        img.onerror = done;
+        img.src = scenes[id].panorama;
+      });
+    });
+    Promise.all(checks).then(function () {
+      document.getElementById('msg').style.display = 'none';
+      if (viewer) { try { viewer.destroy(); } catch (e) {} viewer = null; }
+      viewer = pannellum.viewer('panorama', prepare(cfg));
+      viewer.on('scenechange', function (id) { post({type: 'scene', id: id}); });
+      viewer.on('error', function (m) { post({type: 'error', message: String(m)}); });
+    });
   }
 
   function loadScene(id) { if (viewer) viewer.loadScene(id); }
@@ -66,7 +93,7 @@ const panoramaViewerHtml = r'''
 
   document.getElementById('panorama').addEventListener('click', function (e) {
     if (!editMode || !viewer) return;
-    if (e.target && e.target.classList && e.target.classList.contains('pnlm-hotspot')) return;
+    if (e.target && e.target.classList && e.target.classList.contains('pnlm-hotspot-base')) return;
     var c = viewer.mouseEventToCoords(e);   // [pitch, yaw]
     post({type: 'pick', pitch: c[0], yaw: c[1]});
   });

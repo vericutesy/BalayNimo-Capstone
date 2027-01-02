@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:balaynimo/features/panorama/presentation/panorama_html.dart';
+import 'package:balaynimo/features/panorama/presentation/panorama_web_stub.dart'
+    if (dart.library.js_interop) 'package:balaynimo/features/panorama/presentation/panorama_web.dart';
 
 /// Pannellum 360 viewer in a WebView. Reloads when [config] changes.
 class PanoramaView extends StatefulWidget {
@@ -50,11 +53,13 @@ class _PanoramaViewState extends State<PanoramaView> {
   @override
   void initState() {
     super.initState();
-    _web = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF111111))
-      ..addJavaScriptChannel('Flutter', onMessageReceived: _onMessage)
-      ..loadHtmlString(panoramaViewerHtml, baseUrl: 'https://balaynimo.app/');
+        if (!kIsWeb) {
+      _web = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(const Color(0xFF111111))
+        ..addJavaScriptChannel('Flutter', onMessageReceived: _onMessage)
+        ..loadHtmlString(panoramaViewerHtml, baseUrl: 'https://balaynimo.app/');
+    }
     widget.onController?.call(PanoramaViewController._(this));
   }
 
@@ -113,6 +118,14 @@ class _PanoramaViewState extends State<PanoramaView> {
 
   @override
   Widget build(BuildContext context) {
+        if (kIsWeb) {
+      final config = jsonEncode(widget.config).replaceAll('<', r'\u003c');
+      return panoramaWeb(
+        panoramaViewerHtml.replaceFirst("post({type: 'ready'});",
+            'initViewer($config);'),
+        ValueKey(config),
+      );
+    }
     return Stack(children: [
       WebViewWidget(controller: _web),
       if (_error != null)

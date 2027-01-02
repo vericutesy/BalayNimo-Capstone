@@ -36,8 +36,25 @@ class _PanoramaManagerPageState extends ConsumerState<PanoramaManagerPage> {
   bool _busy = false;
 
   Future<void> _add() async {
+        final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Take a photo'),
+              subtitle: const Text('Use panorama mode if your camera has it'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+          ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose 360° photo from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+        ]),
+      ),
+    );
+    if (source == null) return;
     final x = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 8192,
       imageQuality: 90,
     );

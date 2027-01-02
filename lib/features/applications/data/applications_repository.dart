@@ -15,7 +15,8 @@ abstract class ApplicationsRepository {
   Future<void> withdraw(String id);
   Future<void> setStatus(String id, ApplicationStatus status,
       {String? rejectReason});
-  Future<void> proposeVisit(String id, DateTime at);
+  Future<void> proposeVisit(String id, DateTime at, {required String by});
+  Future<void> cancelVisit(String id, {required String by});
   Future<void> respondToVisit(String id, {required bool accept});
   Future<void> completeVisit(String id);
 }
@@ -76,6 +77,7 @@ class ApplicationMapper {
       rejectReason: d['rejectReason'] as String?,
       visitAt: ts('visitAt'),
       visitStatus: VisitStatus.parse(d['visitStatus'] as String?),
+      visitBy: d['visitBy'] as String?,
       tenantVerified: (d['tenantVerified'] as bool?) ?? false,
       match:
           MatchSnapshot.fromMap((d['match'] as Map?)?.cast<String, dynamic>()),
@@ -156,9 +158,17 @@ class ApplicationsRepositoryImpl implements ApplicationsRepository {
       });
 
   @override
-  Future<void> proposeVisit(String id, DateTime at) => _update(id, {
+  Future<void> proposeVisit(String id, DateTime at, {required String by}) =>
+      _update(id, {
         'visitAt': Timestamp.fromDate(at),
         'visitStatus': VisitStatus.proposed.key,
+        'visitBy': by,
+      });
+
+  @override
+  Future<void> cancelVisit(String id, {required String by}) => _update(id, {
+        'visitStatus': VisitStatus.cancelled.key,
+        'visitBy': by,
       });
 
   @override

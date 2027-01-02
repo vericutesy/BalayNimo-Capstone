@@ -26,7 +26,8 @@ enum VisitStatus {
   proposed('proposed', 'Visit proposed'),
   confirmed('confirmed', 'Visit confirmed'),
   declined('declined', 'Visit declined'),
-  completed('completed', 'Visit done');
+  completed('completed', 'Visit done'),
+  cancelled('cancelled', 'Visit cancelled');
 
   const VisitStatus(this.key, this.label);
   final String key;
@@ -79,6 +80,7 @@ class RentalApplication {
     this.rejectReason,
     this.visitAt,
     this.visitStatus = VisitStatus.none,
+    this.visitBy,
     this.tenantVerified = false,
     this.match = const MatchSnapshot(),
     this.createdAt,
@@ -102,6 +104,7 @@ class RentalApplication {
   final String? rejectReason;
   final DateTime? visitAt;
   final VisitStatus visitStatus;
+  final String? visitBy; // who last proposed or cancelled
   final bool tenantVerified;
   final MatchSnapshot match;
   final DateTime? createdAt;
@@ -155,6 +158,22 @@ class ApplicationRules {
 
   static bool landlordCanCompleteVisit(RentalApplication a) =>
       a.visitStatus == VisitStatus.confirmed && a.status.isOpen;
+
+  /// The side that did not propose the time confirms or declines it.
+  static bool canRespond(RentalApplication a, String uid) =>
+      a.visitStatus == VisitStatus.proposed &&
+      a.status.isOpen &&
+      (a.visitBy ?? a.landlordId) != uid;
+
+  static bool canReschedule(RentalApplication a) =>
+      a.status.isOpen &&
+      a.visitStatus != VisitStatus.none &&
+      a.visitStatus != VisitStatus.completed;
+
+  static bool canCancelVisit(RentalApplication a) =>
+      a.status.isOpen &&
+      (a.visitStatus == VisitStatus.proposed ||
+          a.visitStatus == VisitStatus.confirmed);
 
   /// Returns an error message, or null when the application may be submitted.
   static String? validateApply({
