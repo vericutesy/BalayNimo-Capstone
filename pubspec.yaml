@@ -37,6 +37,10 @@ dependencies:
   supabase_flutter: ^2.18.5
   cached_network_image: ^4.1.2
 
+# Avoids the objective_c build hook, which fails on Windows paths with spaces.
+dependency_overrides:
+  path_provider_foundation: 2.4.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -46,5 +50,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-
